@@ -204,11 +204,8 @@ export function Checkout({ demo }) {
   return (
     <>
       <div className={pageHeading}>
-        <span className={eyebrow}>Checkout</span>
-        <h1 className={pageTitle}>
-          Almost <em className="text-blue">yours.</em>
-        </h1>
-        <p className={pageLead}>Guest checkout. Cash on Delivery. No account needed.</p>
+        <h1 className={pageTitle}>Checkout</h1>
+        <p className={`${pageLead} mt-1`}>Guest checkout. Cash on Delivery. No account needed.</p>
       </div>
       {(demo || demoItems) && (
         <p className={notice}>Checkout isn’t available for sample products. No order will be placed.</p>
@@ -216,10 +213,10 @@ export function Checkout({ demo }) {
       <div className={twoColumn}>
         <form onSubmit={submit}>
           <fieldset className="min-w-0" disabled={busy || demo || demoItems}>
-            <legend className="mb-7 flex items-center gap-[11px] text-lg font-medium">
+            <legend className="mb-4 flex items-center gap-2 text-base font-semibold text-navy">
               <MapPin size={20} /> Where should we bring your finds?
             </legend>
-            <div className="grid grid-cols-2 gap-[21px] max-[760px]:gap-x-3.5 max-[760px]:gap-y-[19px] max-[400px]:grid-cols-1">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 max-[400px]:grid-cols-1">
               <label className={formLabel}>
                 Full name
                 <input className={formInput} name="name" autoComplete="name" minLength={2} maxLength={100} required />
@@ -296,7 +293,7 @@ export function Checkout({ demo }) {
                 />
               </label>
             </div>
-            <div className="mt-8 mb-5 flex items-center gap-4 rounded-2xl border border-blue/25 bg-mist p-5 text-navy">
+            <div className="mt-5 mb-4 flex items-center gap-3 rounded-xl border border-blue/25 bg-mist p-4 text-navy">
               <Banknote size={25} />
               <div className="flex-1">
                 <strong className="text-[15px]">Cash on Delivery</strong>
@@ -306,7 +303,7 @@ export function Checkout({ demo }) {
               </div>
               <Check size={20} className="text-blue" />
             </div>
-            <label className="mb-6 flex items-start gap-[11px] text-sm leading-[1.9] text-muted [&_a]:text-blue [&_a]:underline [&>input]:mt-1 [&>input]:flex-none">
+            <label className="mb-4 flex items-start gap-2.5 text-[13px] leading-[1.7] text-muted [&_a]:text-blue [&_a]:underline [&>input]:mt-1 [&>input]:flex-none">
               <input type="checkbox" required />
               <span>
                 I have reviewed the <Link href="/terms-and-conditions">Terms &amp; Conditions</Link> and{" "}
@@ -346,8 +343,8 @@ export function Checkout({ demo }) {
           <h2 className={summaryTitle}>Order summary</h2>
           {lines.map((l) => (
             <div className="flex items-center gap-3 border-b border-line py-3 first:pt-0" key={l.product.id}>
-              <span className="relative size-14 flex-none overflow-hidden rounded-xl bg-soft">
-                <StoreImage className="object-cover" src={productImage(l.product)} alt="" sizes="56px" />
+              <span className="relative size-12 flex-none overflow-hidden rounded-lg bg-soft">
+                <StoreImage className="object-cover" src={productImage(l.product)} alt="" sizes="48px" />
               </span>
               <span className="min-w-0 flex-1 text-sm leading-snug text-navy">
                 <span className="line-clamp-2 font-medium">{l.product.name}</span>

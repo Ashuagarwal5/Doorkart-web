@@ -3,26 +3,21 @@ import { ArrowUpRight, Mail, MapPin, Phone, Smartphone } from "lucide-react";
 import { Brand } from "./brand";
 import { CONTACT } from "@/lib/contact";
 
-const columnTitle = "mb-5 text-xs font-semibold tracking-[0.18em] text-orange uppercase";
+const columnTitle = "mb-3 text-[11px] font-semibold tracking-[0.16em] text-orange uppercase";
 const footerLink =
-  "block w-fit py-1.5 text-[15px] leading-[1.5] text-white/75 transition-colors duration-200 hover:text-white";
+  "block w-fit py-1 text-sm leading-[1.5] text-white/75 transition-colors duration-200 hover:text-white";
 
 export function SiteFooter({ categories, shop, playUrl = null }) {
   const email = shop?.email || CONTACT.email;
   const phone = shop?.phone || CONTACT.phone;
   return (
-    <footer className="mt-24 bg-deep text-white">
-      <div className="container grid grid-cols-[1.4fr_0.8fr_0.9fr_1.1fr] gap-12 pt-16 pb-12 max-[1050px]:grid-cols-2 max-[1050px]:gap-x-10 max-[560px]:grid-cols-1">
+    <footer className="mt-14 bg-deep text-white">
+      <div className="container grid grid-cols-[1.4fr_0.8fr_0.9fr_1.1fr] gap-8 pt-9 pb-7 max-[1050px]:grid-cols-2 max-[1050px]:gap-x-8 max-[560px]:grid-cols-1">
         <div className="max-[1050px]:col-span-full">
-          <Link href="/" aria-label="Doorkart home" className="inline-block rounded-2xl bg-white p-3">
-            <Brand size={128} />
+          <Link href="/" aria-label="Doorkart home" className="inline-block rounded-xl bg-white p-2">
+            <Brand size={92} />
           </Link>
-          <p className="display mt-6 max-w-sm text-[28px] leading-[1.15] text-white">
-            Little things.
-            <br />
-            <em className="text-orange">Beautifully found.</em>
-          </p>
-          <p className="mt-4 max-w-sm text-[15px] leading-[1.8] text-white/70">
+          <p className="mt-3 max-w-sm text-sm leading-[1.7] text-white/70">
             Stationery, gifts, toys and everyday favourites, carefully chosen and brought to your door.
           </p>
           {playUrl && (
@@ -72,7 +67,7 @@ export function SiteFooter({ categories, shop, playUrl = null }) {
         </div>
       </div>
       <div className="border-t border-white/12">
-        <div className="container flex justify-between gap-4 py-6 text-[13px] text-white/60 max-[560px]:flex-col">
+        <div className="container flex justify-between gap-4 py-4 text-xs text-white/60 max-[560px]:flex-col">
           <span>© 2026 Doorkart. All rights reserved.</span>
           <span>Everyday finds, thoughtfully chosen.</span>
         </div>

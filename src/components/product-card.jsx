@@ -30,7 +30,8 @@ export function StoreImage({
   );
 }
 
-export function ProductCard({ product, sizes = "(max-width: 760px) 50vw, (max-width: 1050px) 33vw, 25vw", priority = false }) {
+// Compact product card: square image, no overlays, price row, quick add underneath.
+export function ProductCard({ product, sizes = "(max-width: 760px) 50vw, (max-width: 1280px) 25vw, 20vw", priority = false }) {
   const { add, ready, lines } = useCart();
   const quantity = lines.find((l) => l.product.id === product.id)?.quantity || 0;
   const full = quantity >= Math.min(999, product.availableQuantity);
@@ -38,40 +39,45 @@ export function ProductCard({ product, sizes = "(max-width: 760px) 50vw, (max-wi
   const discount = discountPercent(product);
   const hover = secondImage(product);
   const canAdd = ready && product.inStock && !full;
+  const label = !product.inStock ? "Sold out" : full ? "In your bag" : added ? "Added" : "Add to bag";
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-soft">
-        <Link className="block size-full" href={`/products/${product.slug}`} aria-label={`View ${product.name}`}>
-          <StoreImage
-            className={`object-cover transition duration-700 ease-soft ${hover ? "group-hover:opacity-0" : "group-hover:scale-[1.05]"}`}
-            src={productImage(product)}
-            alt={product.images[0]?.altText || product.name}
-            sizes={sizes}
-            preload={priority}
-          />
-          {hover && (
-            <StoreImage
-              className="object-cover opacity-0 transition duration-700 ease-soft group-hover:scale-[1.03] group-hover:opacity-100"
-              src={hover}
-              alt=""
-              sizes={sizes}
-            />
-          )}
-        </Link>
-        {(!product.inStock || discount > 0) && (
-          <span
-            className={`pointer-events-none absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide ${
-              product.inStock ? "bg-white text-navy" : "bg-navy text-white"
-            }`}
-          >
-            {product.inStock ? `Save ${discount}%` : "Sold out"}
-          </span>
+    <article className="group flex h-full min-w-0 flex-col rounded-xl border border-line bg-white p-2 transition-shadow duration-300 hover:shadow-soft">
+      <Link className="relative block aspect-square overflow-hidden rounded-lg bg-soft" href={`/products/${product.slug}`} aria-label={`View ${product.name}`}>
+        <StoreImage
+          className={`object-cover transition duration-500 ease-soft ${hover ? "group-hover:opacity-0" : "group-hover:scale-[1.04]"}`}
+          src={productImage(product)}
+          alt={product.images[0]?.altText || product.name}
+          sizes={sizes}
+          preload={priority}
+        />
+        {hover && (
+          <StoreImage className="object-cover opacity-0 transition duration-500 ease-soft group-hover:opacity-100" src={hover} alt="" sizes={sizes} />
         )}
+      </Link>
+      <div className="flex flex-1 flex-col px-1 pt-2.5">
+        <span className="truncate text-[11px] font-medium tracking-[0.1em] text-muted uppercase">{product.category.name}</span>
+        <h3 className="mt-0.5 min-h-[2.5em] text-sm leading-tight font-medium text-ink">
+          <Link className="line-clamp-2 hover:text-blue" href={`/products/${product.slug}`}>
+            {product.name}
+          </Link>
+        </h3>
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-base font-semibold text-navy">{money(product.sellingPricePaise)}</span>
+          {discount > 0 && product.inStock && (
+            <>
+              <del className="text-xs text-muted">{money(product.mrpPaise)}</del>
+              <span className="text-xs font-semibold text-[#1d6b3a]">{discount}% off</span>
+            </>
+          )}
+        </div>
+        <p className="mt-0.5 h-4 text-xs font-medium text-orange-ink">
+          {!product.inStock ? <span className="text-muted">Out of stock</span> : product.availableQuantity <= 5 ? `Only ${product.availableQuantity} left` : ""}
+        </p>
         <button
           type="button"
           suppressHydrationWarning
-          className="absolute right-3 bottom-3 inline-flex h-11 items-center gap-1.5 rounded-full bg-white pr-4 pl-3.5 text-[13px] font-semibold text-navy shadow-soft transition duration-300 ease-soft hover:bg-orange focus-visible:translate-y-0 focus-visible:opacity-100 enabled:active:scale-95 disabled:hidden max-[1050px]:translate-y-0 max-[1050px]:opacity-100 min-[1051px]:translate-y-2 min-[1051px]:opacity-0 min-[1051px]:group-hover:translate-y-0 min-[1051px]:group-hover:opacity-100"
+          className="mt-2 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-navy/25 text-[13px] font-semibold text-navy transition duration-200 enabled:hover:border-orange enabled:hover:bg-orange enabled:active:scale-[0.98]"
           disabled={!canAdd}
           aria-label={`Add ${product.name} to bag`}
           onClick={() => {
@@ -80,24 +86,9 @@ export function ProductCard({ product, sizes = "(max-width: 760px) 50vw, (max-wi
             setTimeout(() => setAdded(false), 1400);
           }}
         >
-          {added ? <Check size={16} /> : <Plus size={16} />}
-          {added ? "Added" : "Add"}
+          {added ? <Check size={15} /> : <Plus size={15} />}
+          {label}
         </button>
-      </div>
-      <div className="mt-4 flex flex-1 flex-col px-0.5">
-        <span className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">{product.category.name}</span>
-        <h3 className="mt-1 text-[15px] leading-snug font-medium text-ink">
-          <Link className="line-clamp-2 hover:text-blue" href={`/products/${product.slug}`}>
-            {product.name}
-          </Link>
-        </h3>
-        <div className="mt-auto flex items-baseline gap-2 pt-2">
-          <span className="text-base font-semibold text-navy">{money(product.sellingPricePaise)}</span>
-          {discount > 0 && <del className="text-[13px] text-muted">{money(product.mrpPaise)}</del>}
-        </div>
-        {product.inStock && product.availableQuantity <= 5 && (
-          <span className="mt-1 text-xs font-medium text-orange-ink">Only {product.availableQuantity} left</span>
-        )}
       </div>
     </article>
   );

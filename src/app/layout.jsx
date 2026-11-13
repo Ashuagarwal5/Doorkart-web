@@ -7,7 +7,6 @@ import { getCatalog } from "@/lib/store-api";
 import { playStoreUrl } from "@/lib/site-config";
 import { Splash } from "@/components/splash";
 import { CartDrawer } from "@/components/cart-drawer";
-import { productImage } from "@/lib/format";
 import "./globals.css";
 
 const instrument = Instrument_Serif({
@@ -49,14 +48,9 @@ export const metadata = {
 
 async function StoreShell({ children }) {
   const { categories, shop, products } = await getCatalog();
-  const menuProducts = products
-    .filter((p) => p.images.some((i) => i.mediaType !== "VIDEO"))
-    .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
-    .slice(0, 3)
-    .map((p) => ({ id: p.id, name: p.name, slug: p.slug, image: productImage(p), categoryName: p.category.name }));
   return (
     <>
-      <SiteHeader categories={categories} menuProducts={menuProducts} hasNew={products.some((p) => p.isNew)} />
+      <SiteHeader categories={categories} hasNew={products.some((p) => p.isNew)} hasFeatured={products.some((p) => p.isFeatured)} />
       <main id="main">{children}</main>
       <SiteFooter categories={categories} shop={shop} playUrl={playStoreUrl()} />
       <CartDrawer />

@@ -79,7 +79,7 @@ export default async function ProductPage({ params }) {
     <div className={pageSection}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <Breadcrumb
-        className="mb-8"
+        className="mb-4"
         items={[
           { label: "Home", href: "/" },
           { label: "Shop", href: "/shop" },
@@ -89,15 +89,10 @@ export default async function ProductPage({ params }) {
       />
       <ProductDetail product={product} demo={demo} />
       {more.length > 0 && (
-        <section className="pt-28 max-[760px]:pt-20" aria-labelledby="related-title">
-          <div className="mb-10 flex items-end justify-between gap-6">
-            <div>
-              <span className={eyebrow}>Keep exploring</span>
-              <h2 id="related-title" className="display mt-4 text-[clamp(2rem,3.6vw,3rem)] text-navy">You May Also Love</h2>
-            </div>
-          </div>
+        <section className="pt-10" aria-labelledby="related-title">
+          <h2 id="related-title" className="display mb-5 text-[clamp(1.5rem,2.4vw,2rem)] text-navy">You May Also Love</h2>
           <div className={productGrid}>
-            {more.map((p) => (
+            {more.slice(0, 5).map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>

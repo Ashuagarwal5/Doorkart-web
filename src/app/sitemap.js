@@ -9,6 +9,7 @@ export default async function sitemap() {
     "/",
     "/shop",
     "/categories",
+    "/about",
     "/contact",
     "/privacy-policy",
     "/terms-and-conditions",

@@ -8,10 +8,10 @@ export function Reveal({ children, className = "", delay = 0, y = 24, as = "div"
   return (
     <Tag
       className={className}
-      initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : y }}
+      initial={{ opacity: reduce ? 1 : 0.5, y: reduce ? 0 : Math.min(y, 14) }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: reduce ? 0 : 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: reduce ? 0 : 0.4, delay: Math.min(delay, 0.1), ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </Tag>
@@ -24,9 +24,9 @@ export function Enter({ children, className = "", delay = 0, y = 28, scale = 1, 
   return (
     <motion.div
       className={className}
-      initial={{ opacity: reduce || !fade ? 1 : 0, y: reduce ? 0 : y, scale: reduce ? 1 : scale }}
+      initial={{ opacity: 1, y: reduce ? 0 : Math.min(y, 10), scale: reduce ? 1 : scale }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: reduce ? 0 : 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: reduce ? 0 : 0.45, delay: Math.min(delay, 0.1), ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>

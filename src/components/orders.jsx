@@ -27,7 +27,7 @@ import {
   tagBase,
 } from "@/lib/ui";
 
-const box = "rounded-[10px] border border-line p-[27px] max-[760px]:p-[23px]";
+const box = "rounded-xl border border-line bg-white p-5";
 const muted14 = "text-sm text-muted";
 
 function OrderSummary({ order }) {

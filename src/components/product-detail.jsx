@@ -98,18 +98,18 @@ function Gallery({ product, media }) {
   };
 
   return (
-    <div className={media.length > 1 ? "grid grid-cols-[84px_1fr] gap-4 max-[760px]:block" : ""}>
+    <div className={media.length > 1 ? "grid grid-cols-[64px_1fr] gap-3 max-[760px]:block" : ""}>
       {media.length > 1 && (
         <div className="flex flex-col gap-3 max-[760px]:order-2 max-[760px]:mt-3 max-[760px]:flex-row max-[760px]:overflow-x-auto" role="group" aria-label="Product images">
           {media.map((image, i) => (
             <button
               key={`${image.url}-${i}`}
               onClick={() => go(i)}
-              className={`relative aspect-square w-[84px] flex-none overflow-hidden rounded-xl bg-soft text-xs max-[760px]:w-16 ${active === i ? "ring-2 ring-navy ring-offset-2" : "opacity-70 hover:opacity-100"}`}
+              className={`relative aspect-square w-16 flex-none overflow-hidden rounded-xl bg-soft text-xs ${active === i ? "ring-2 ring-navy ring-offset-2" : "opacity-70 hover:opacity-100"}`}
               aria-label={`Show ${image.mediaType === "VIDEO" ? "video" : "image"} ${i + 1} of ${media.length}`}
               aria-pressed={active === i}
             >
-              {image.mediaType === "VIDEO" ? "Video" : <StoreImage className="object-cover" src={image.url} alt="" sizes="84px" />}
+              {image.mediaType === "VIDEO" ? "Video" : <StoreImage className="object-cover" src={image.url} alt="" sizes="64px" />}
             </button>
           ))}
         </div>
@@ -119,7 +119,7 @@ function Gallery({ product, media }) {
         <div
           ref={track}
           onScroll={onScroll}
-          className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-3xl bg-soft [scrollbar-width:none] max-[760px]:aspect-[1/1.1] [&::-webkit-scrollbar]:hidden min-[761px]:overflow-hidden"
+          className="flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-2xl bg-soft [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[761px]:overflow-hidden"
         >
           {media.map((image, i) => (
             <div
@@ -178,11 +178,11 @@ function Accordion({ items }) {
     <div className="divide-y divide-line border-y border-line">
       {items.map((item, i) => (
         <details key={item.title} className="group" name="pdp-info" open={i === 0}>
-          <summary className="flex list-none items-center justify-between gap-4 py-4 text-[15px] font-semibold text-navy [&::-webkit-details-marker]:hidden">
+          <summary className="flex list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-navy [&::-webkit-details-marker]:hidden">
             {item.title}
             <Plus size={18} className="flex-none text-orange transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
           </summary>
-          <div className="pb-5 text-[15px] leading-[1.85] whitespace-pre-line text-sub group-open:animate-fq-open">{item.body}</div>
+          <div className="pb-4 text-sm leading-[1.75] whitespace-pre-line text-sub group-open:animate-fq-open">{item.body}</div>
         </details>
       ))}
     </div>
@@ -215,16 +215,16 @@ export function ProductDetail({ product, demo }) {
 
   return (
     <>
-      <div className="grid grid-cols-[1.15fr_1fr] items-start gap-16 max-[1050px]:gap-10 max-[900px]:grid-cols-1">
+      <div className="grid grid-cols-[1fr_1fr] items-start gap-10 max-[1050px]:gap-6 max-[900px]:grid-cols-1">
         <Gallery product={product} media={media} />
 
-        <div className="min-[901px]:sticky min-[901px]:top-28">
+        <div className="min-[901px]:sticky min-[901px]:top-24">
           <Link href={`/categories/${product.category.slug}`} className="text-xs font-semibold tracking-[0.18em] text-orange-ink uppercase hover:underline">
             {product.category.name}
           </Link>
-          <h1 className="display mt-3 text-[clamp(2.2rem,4vw,3.4rem)] text-navy">{product.name}</h1>
-          <div className="mt-5 flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-semibold text-navy">{money(product.sellingPricePaise)}</span>
+          <h1 className="display mt-2 text-[clamp(1.625rem,2.8vw,2.25rem)] text-navy">{product.name}</h1>
+          <div className="mt-3 flex flex-wrap items-baseline gap-3">
+            <span className="text-2xl font-semibold text-navy">{money(product.sellingPricePaise)}</span>
             {discount > 0 && (
               <>
                 <del className="text-lg text-muted">{money(product.mrpPaise)}</del>
@@ -237,7 +237,7 @@ export function ProductDetail({ product, demo }) {
           <p className="mt-1 text-xs text-muted">Inclusive of applicable taxes as set by the store.</p>
 
           <p
-            className={`mt-5 inline-flex items-center gap-2 text-sm font-medium ${product.inStock ? "text-[#1d6b3a]" : "text-muted"}`}
+            className={`mt-3 inline-flex items-center gap-2 text-sm font-medium ${product.inStock ? "text-[#1d6b3a]" : "text-muted"}`}
             role="status"
           >
             {product.inStock ? (
@@ -251,7 +251,7 @@ export function ProductDetail({ product, demo }) {
 
           {demo && <p className={`${notice} mt-5`}>Sample product and price. You can try the bag; purchases aren’t available yet.</p>}
 
-          <div className="mt-7 flex items-center gap-3 max-[900px]:flex-wrap">
+          <div className="mt-4 flex items-center gap-3 max-[900px]:flex-wrap">
             <div className={qtyLarge}>
               <button aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((n) => n - 1)}>
                 <Minus size={16} />
@@ -271,12 +271,12 @@ export function ProductDetail({ product, demo }) {
             </Link>
           )}
 
-          <ul className="mt-8 grid gap-3 rounded-2xl bg-mist p-5 text-sm text-navy">
+          <ul className="mt-5 grid gap-2 rounded-xl bg-mist p-4 text-sm text-navy">
             <li className="flex items-start gap-3"><Banknote size={19} className="mt-0.5 flex-none text-blue" /> Cash on Delivery, pay when it arrives.</li>
             <li className="flex items-start gap-3"><Truck size={19} className="mt-0.5 flex-none text-blue" /> Delivery area and charges are confirmed at checkout.</li>
           </ul>
 
-          <div className="mt-8"><Accordion items={info} /></div>
+          <div className="mt-5"><Accordion items={info} /></div>
         </div>
       </div>
 

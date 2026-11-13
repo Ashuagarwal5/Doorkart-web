@@ -44,20 +44,17 @@ export function CartPage({ demo }) {
   const items = lines.reduce((n, l) => n + l.quantity, 0);
   return (
     <>
-      <header className="pt-4 pb-10 max-[760px]:pb-7">
-        <span className={eyebrow}>Your bag · {items} {items === 1 ? "item" : "items"}</span>
-        <h1 className={pageTitle}>
-          In the <em className="text-blue">bag.</em>
-        </h1>
+      <header className="pt-2 pb-5">
+        <h1 className={pageTitle}>Your bag <span className="font-sans text-base font-medium text-muted">({items} {items === 1 ? "item" : "items"})</span></h1>
       </header>
       {demo && <p className={notice}>This bag contains sample products. Checkout will open when the live store is connected.</p>}
       {storageError && <p className={errorNotice}>Your browser couldn’t save this bag. It may be lost when you leave this page.</p>}
       <div className={twoColumn}>
         <ul className="border-t border-line">
           {lines.map(({ product, quantity }) => (
-            <li className="flex gap-5 border-b border-line py-6 max-[560px]:gap-3" key={product.id}>
+            <li className="flex gap-4 border-b border-line py-4 max-[560px]:gap-3" key={product.id}>
               <Link
-                className="relative h-36 w-28 flex-none overflow-hidden rounded-2xl bg-soft max-[560px]:h-28 max-[560px]:w-[88px]"
+                className="relative size-24 flex-none overflow-hidden rounded-xl bg-soft"
                 href={`/products/${product.slug}`}
                 aria-label={`View ${product.name}`}
               >

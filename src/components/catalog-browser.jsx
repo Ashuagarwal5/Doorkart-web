@@ -26,6 +26,7 @@ export function CatalogBrowser({ catalog, category }) {
   const pageNumber = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const isNew = params.get("new") === "true";
   const inStock = params.get("inStock") === "true";
+  const featured = params.get("featured") === "true";
   const [state, setState] = useState({ key: "", data: null, error: "" });
   const [retry, setRetry] = useState(0);
   const [sheet, setSheet] = useState(null); // "filter" | "sort" | null
@@ -36,6 +37,7 @@ export function CatalogBrowser({ catalog, category }) {
   if (search) query.set("search", search.slice(0, 100));
   if (isNew) query.set("new", "true");
   if (inStock) query.set("inStock", "true");
+  if (featured) query.set("featured", "true");
   const queryString = query.toString();
   const requestKey = `${queryString}#${retry}`;
   const loading = !catalog.demo && state.key !== requestKey;
@@ -88,6 +90,7 @@ export function CatalogBrowser({ catalog, category }) {
       (p) =>
         (!selected || p.category.slug === selected) &&
         (!isNew || p.isNew) &&
+        (!featured || p.isFeatured) &&
         (!inStock || p.inStock) &&
         `${p.name} ${p.description}`.toLowerCase().includes(search.toLowerCase()),
     );
@@ -114,12 +117,13 @@ export function CatalogBrowser({ catalog, category }) {
     search && { key: "search", label: `“${search}”` },
     inStock && { key: "inStock", label: "In stock" },
     isNew && { key: "new", label: "New arrivals" },
+    featured && { key: "featured", label: "Best sellers" },
     !category && selected && { key: "category", label: catalog.categories.find((c) => c.slug === selected)?.name || selected },
   ].filter(Boolean);
   const hasFilters = activeFilters.length > 0 || sort !== "newest";
 
   const filters = (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       <div>
         <h3 className={sectionTitle}>Category</h3>
         <ul className="grid gap-0.5">
@@ -176,7 +180,7 @@ export function CatalogBrowser({ catalog, category }) {
         <p className={notice}>You’re exploring our sample collection. Products and prices are illustrative; checkout is not open yet.</p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-3">
         <p className="text-sm text-sub" role="status">
           {loading ? "Finding your favourites…" : <><strong className="font-semibold text-navy">{total}</strong> {total === 1 ? "product" : "products"}</>}
         </p>
@@ -206,11 +210,11 @@ export function CatalogBrowser({ catalog, category }) {
         </ul>
       )}
 
-      <div className="grid grid-cols-[220px_1fr] gap-12 pt-8 max-[1050px]:grid-cols-[190px_1fr] max-[1050px]:gap-8 max-[900px]:block">
+      <div className="grid grid-cols-[200px_1fr] gap-8 pt-6 max-[1050px]:grid-cols-[180px_1fr] max-[1050px]:gap-6 max-[900px]:block">
         <aside className="max-[900px]:hidden" aria-label="Filters">
-          <div className="sticky top-28">
+          <div className="sticky top-24">
             <form
-              className="mb-8 flex items-center gap-2 rounded-full border border-navy/20 bg-white pr-1 pl-4 focus-within:border-blue"
+              className="mb-6 flex items-center gap-2 rounded-full border border-navy/20 bg-white pr-1 pl-4 focus-within:border-blue"
               key={search}
               role="search"
               onSubmit={(e) => {
@@ -219,7 +223,7 @@ export function CatalogBrowser({ catalog, category }) {
               }}
             >
               <Search size={16} className="flex-none text-muted" aria-hidden="true" />
-              <input className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" name="search" type="search" maxLength={100} defaultValue={search} placeholder="Search this collection" aria-label="Search catalogue" />
+              <input className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none" name="search" type="search" maxLength={100} defaultValue={search} placeholder="Search this collection" aria-label="Search catalogue" />
             </form>
             {filters}
           </div>
@@ -247,11 +251,11 @@ export function CatalogBrowser({ catalog, category }) {
             <>
               <div className={listingGrid}>
                 {items.map((p, i) => (
-                  <ProductCard key={p.id} product={p} priority={i < 3} sizes="(max-width: 760px) 50vw, (max-width: 1050px) 33vw, 28vw" />
+                  <ProductCard key={p.id} product={p} priority={i < 4} sizes="(max-width: 760px) 50vw, (max-width: 1280px) 25vw, 20vw" />
                 ))}
               </div>
               {totalPages > 1 && (
-                <nav className="flex items-center justify-center gap-5 pt-14 text-sm" aria-label="Product pages">
+                <nav className="flex items-center justify-center gap-5 pt-10 text-sm" aria-label="Product pages">
                   <button className={buttonSmall} disabled={pageNumber <= 1} onClick={() => change("page", String(pageNumber - 1))}>
                     <ArrowLeft size={16} /> Previous
                   </button>

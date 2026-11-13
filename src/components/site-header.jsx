@@ -14,12 +14,12 @@ export { Brand };
 
 const FOCUSABLE = 'a[href],button:not(:disabled),input,[tabindex]:not([tabindex="-1"])';
 const iconButton =
-  "relative grid size-11 place-items-center rounded-full text-navy transition-colors duration-200 hover:bg-mist";
+  "relative grid size-10 place-items-center rounded-full text-navy transition-colors duration-200 hover:bg-mist";
 
 export function AnnouncementBar() {
   return (
-    <div className="bg-navy text-center text-xs font-medium tracking-[0.08em] text-white/90">
-      <p className="container py-2.5">
+    <div className="bg-navy text-center text-xs leading-4 font-medium tracking-[0.06em] text-white/90">
+      <p className="container py-1.5">
         Thoughtful finds for every occasion
         <span className="max-[560px]:hidden">
           <span className="mx-2 text-orange" aria-hidden="true">·</span>Cash on Delivery available
@@ -121,7 +121,7 @@ function SearchOverlay({ open, onClose, categories }) {
             role="dialog"
             aria-modal="true"
             aria-label="Search Doorkart"
-            className="relative max-h-[92svh] overflow-y-auto bg-white pt-5 pb-8 shadow-lift"
+            className="relative max-h-[92svh] overflow-y-auto bg-white pt-4 pb-6 shadow-lift"
           >
             <div className="container max-w-[820px]">
               <form role="search" onSubmit={submit} className="flex items-center gap-3 border-b-2 border-navy pb-3">
@@ -225,7 +225,51 @@ function SearchOverlay({ open, onClose, categories }) {
   );
 }
 
-export function SiteHeader({ categories = [], menuProducts = [], hasNew = false }) {
+// Searchable category list shared by the desktop mega menu and the mobile Shop section.
+function CategoryList({ categories, onNavigate, className = "", scrollClass = "" }) {
+  const [term, setTerm] = useState("");
+  const q = term.trim().toLowerCase();
+  const shown = q ? categories.filter((c) => c.name.toLowerCase().includes(q)) : categories;
+  const searchable = categories.length > 8;
+  return (
+    <div>
+      {searchable && (
+        <label className="mb-3 flex h-10 items-center gap-2 rounded-full bg-mist px-3.5 text-muted focus-within:outline-2 focus-within:outline-blue">
+          <Search size={15} aria-hidden="true" />
+          <input
+            type="search"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder={`Find a category (${categories.length})`}
+            aria-label="Filter categories"
+            className="min-w-0 flex-1 bg-transparent text-sm text-navy outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+          />
+        </label>
+      )}
+      {categories.length === 0 ? (
+        <p className="py-3 text-sm text-muted">Categories will appear here soon.</p>
+      ) : shown.length === 0 ? (
+        <p className="py-3 text-sm text-muted" role="status">No categories match “{term}”.</p>
+      ) : (
+        <ul className={`${scrollClass} overflow-y-auto overscroll-contain ${className}`}>
+          {shown.map((c) => (
+            <li key={c.id} className="break-inside-avoid">
+              <Link
+                href={`/categories/${c.slug}`}
+                onClick={onNavigate}
+                className="flex items-center rounded-lg px-2.5 py-2 text-sm text-ink transition-colors hover:bg-mist hover:text-navy"
+              >
+                <span className="truncate">{c.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function SiteHeader({ categories = [], hasNew = false, hasFeatured = false }) {
   const pathname = usePathname();
   const { count, openCart } = useCart();
   const hydrated = useSyncExternalStore(
@@ -237,10 +281,13 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mega, setMega] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuButton = useRef(null);
   const drawer = useRef(null);
+  const headerRef = useRef(null);
   const megaTimer = useRef(0);
+  const wasOpen = useRef(false); // hover may already have opened the menu when the toggle is clicked
 
   useEffect(() => {
     const listener = () => setScrolled(window.scrollY > 24);
@@ -287,12 +334,32 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
     };
   }, [open]);
 
-  const isActive = (href) => (href === "/" ? pathname === "/" : pathname.startsWith(href.split("?")[0]) && !href.includes("?"));
+  // Close the mega menu on Esc or when keyboard focus leaves the header.
+  useEffect(() => {
+    if (!mega) return;
+    const onKey = (e) => e.key === "Escape" && setMega(false);
+    const onFocus = (e) => headerRef.current && !headerRef.current.contains(e.target) && setMega(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [mega]);
+
+  const isActive = (href) => {
+    const [path] = href.split("?");
+    if (path === "/") return pathname === "/";
+    return href.includes("?") ? false : pathname.startsWith(path);
+  };
+  // Fixed primary navigation. Categories never appear here; they live in the Shop menu.
   const nav = [
     { href: "/", label: "Home" },
     { href: "/shop", label: "Shop", mega: true },
-    ...categories.slice(0, 3).map((c) => ({ href: `/categories/${c.slug}`, label: c.name })),
-    ...(hasNew ? [{ href: "/shop?new=true", label: "New arrivals" }] : []),
+    ...(hasNew ? [{ href: "/shop?new=true", label: "New Arrivals" }] : []),
+    ...(hasFeatured ? [{ href: "/shop?featured=true", label: "Best Sellers" }] : []),
+    { href: "/about", label: "About Us" },
+    { href: "/contact", label: "Contact" },
   ];
   const openMega = () => {
     clearTimeout(megaTimer.current);
@@ -302,6 +369,11 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
     clearTimeout(megaTimer.current);
     megaTimer.current = window.setTimeout(() => setMega(false), 140);
   };
+  const linkClass = (active) =>
+    `relative inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors hover:bg-mist ${
+      active ? "text-navy after:absolute after:inset-x-3.5 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-orange" : "text-ink"
+    }`;
+  const mobileLink = "flex items-center justify-between border-b border-line py-3.5";
 
   return (
     <>
@@ -310,16 +382,11 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
       </a>
       <AnnouncementBar />
       <header
-        className={`sticky top-0 z-50 bg-white/95 backdrop-blur transition-shadow duration-300 ${
-          scrolled ? "shadow-[0_8px_30px_#05285f14]" : "border-b border-line"
-        }`}
+        ref={headerRef}
+        className={`sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur transition-shadow duration-300 ${scrolled ? "shadow-[0_6px_20px_#05285f12]" : ""}`}
         onMouseLeave={closeMega}
       >
-        <div
-          className={`container flex items-center gap-6 transition-[height] duration-300 ease-soft max-[900px]:gap-1 ${
-            scrolled ? "h-[72px]" : "h-[84px]"
-          } max-[900px]:h-[68px]`}
-        >
+        <div className="container flex h-16 items-center gap-4 max-[900px]:h-14 max-[900px]:gap-1">
           <button
             ref={menuButton}
             className={`${iconButton} -ml-2 min-[901px]:hidden`}
@@ -328,67 +395,58 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
             aria-controls="dk-mobile-menu"
             onClick={() => setOpen(true)}
           >
-            <Menu size={24} />
+            <Menu size={22} />
           </button>
 
-          <Link href="/" aria-label="Doorkart home" className="flex-none max-[900px]:mx-auto min-[901px]:mr-4">
-            <span className="hidden min-[901px]:block"><Brand size={scrolled ? 80 : 90} /></span>
-            <span className="min-[901px]:hidden"><Brand size={72} /></span>
+          <Link href="/" aria-label="Doorkart home" className="flex-none max-[900px]:mx-auto min-[901px]:mr-3">
+            <span className="hidden min-[901px]:block"><Brand size={62} /></span>
+            <span className="min-[901px]:hidden"><Brand size={52} /></span>
           </Link>
 
-          <nav className="flex items-center gap-1 max-[900px]:hidden" aria-label="Main navigation">
-            {nav.map((item) => (
-              <div key={item.href} className="relative" onMouseEnter={item.mega ? openMega : closeMega}>
-                {item.mega ? (
-                  <Link
-                    href={item.href}
-                    className={`group inline-flex items-center gap-1 rounded-full px-4 py-2.5 text-[15px] font-medium transition-colors hover:bg-mist ${
-                      isActive(item.href) ? "text-navy" : "text-ink"
-                    }`}
-                    aria-haspopup="true"
+          <nav className="flex items-center gap-0.5 max-[900px]:hidden" aria-label="Main navigation">
+            {nav.map((item) =>
+              item.mega ? (
+                <div key={item.href} className="relative flex items-center" onMouseEnter={openMega}>
+                  <Link href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className={`${linkClass(isActive(item.href))} pr-1`}>
+                    {item.label}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Browse shop categories"
                     aria-expanded={mega}
-                    onFocus={openMega}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") setMega(false);
-                    }}
+                    aria-controls="dk-mega"
+                    onPointerDown={() => (wasOpen.current = mega)}
+                    onClick={(e) => setMega(e.detail === 0 ? !mega : !wasOpen.current)}
+                    className="-ml-0.5 grid size-8 place-items-center rounded-full text-ink hover:bg-mist"
                   >
-                    {item.label}
                     <ChevronDown size={15} className={`transition-transform duration-300 ${mega ? "rotate-180" : ""}`} aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <Link
-                    href={item.href}
-                    aria-current={isActive(item.href) ? "page" : undefined}
-                    className={`relative rounded-full px-4 py-2.5 text-[15px] font-medium transition-colors hover:bg-mist ${
-                      isActive(item.href)
-                        ? "text-navy after:absolute after:inset-x-4 after:bottom-1 after:h-0.5 after:rounded-full after:bg-orange"
-                        : "text-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                )}
-              </div>
-            ))}
+                  </button>
+                </div>
+              ) : (
+                <Link key={item.href} href={item.href} onMouseEnter={closeMega} aria-current={isActive(item.href) ? "page" : undefined} className={linkClass(isActive(item.href))}>
+                  {item.label}
+                </Link>
+              ),
+            )}
           </nav>
 
-          <div className="ml-auto flex items-center gap-0.5 max-[900px]:ml-0">
+          <div className="ml-auto flex items-center max-[900px]:ml-0">
             <button className={iconButton} aria-label="Search products" onClick={() => setSearchOpen(true)}>
-              <Search size={21} />
+              <Search size={19} />
             </button>
             <Link className={`${iconButton} max-[900px]:hidden`} href="/orders" aria-label="Track an order">
-              <PackageSearch size={21} />
+              <PackageSearch size={19} />
             </Link>
             <Link className={`${iconButton} max-[560px]:hidden`} href="/signin" aria-label="Account">
-              <UserRound size={21} />
+              <UserRound size={19} />
             </Link>
             <button className={iconButton} aria-label={`Open shopping bag, ${visibleCount} items`} onClick={openCart}>
-              <ShoppingBag size={21} />
+              <ShoppingBag size={19} />
               <AnimatePresence mode="popLayout">
                 {visibleCount > 0 && (
                   <motion.span
                     key={visibleCount}
-                    className="absolute top-1 right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[11px] font-bold text-navy"
+                    className="absolute top-0.5 right-0 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-navy"
                     initial={{ scale: 0.5 }}
                     animate={{ scale: 1 }}
                     aria-hidden="true"
@@ -401,43 +459,37 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
           </div>
         </div>
 
-        {/* Mega menu: real categories, with a product photo for each */}
+        {/* Scalable mega menu: every category from the API, filterable, scrolls instead of clipping. */}
         <AnimatePresence>
           {mega && (
             <motion.div
-              className="absolute inset-x-0 top-full border-t border-line bg-white shadow-lift max-[900px]:hidden"
-              initial={{ opacity: 0, y: -8 }}
+              id="dk-mega"
+              className="absolute inset-x-0 top-full border-b border-line bg-white shadow-lift max-[900px]:hidden"
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               onMouseEnter={openMega}
             >
-              <div className="container grid grid-cols-[1fr_2fr] gap-12 py-9">
-                <div>
-                  <p className="text-xs font-semibold tracking-[0.18em] text-orange-ink uppercase">Shop</p>
-                  <ul className="mt-4 grid gap-1">
-                    <li><MegaLink href="/shop" onNavigate={() => setMega(false)}>All products</MegaLink></li>
-                    {hasNew && <li><MegaLink href="/shop?new=true" onNavigate={() => setMega(false)}>New arrivals</MegaLink></li>}
-                    {categories.map((c) => (
-                      <li key={c.id}><MegaLink href={`/categories/${c.slug}`} onNavigate={() => setMega(false)}>{c.name}</MegaLink></li>
-                    ))}
+              <div className="container grid grid-cols-[210px_1fr] gap-8 py-5">
+                <div className="border-r border-line pr-6">
+                  <p className="text-[11px] font-semibold tracking-[0.16em] text-orange-ink uppercase">Shop</p>
+                  <ul className="mt-3 grid gap-0.5 text-sm font-medium text-navy">
+                    <li><Link href="/shop" onClick={() => setMega(false)} className="flex items-center justify-between rounded-lg px-2.5 py-2 hover:bg-mist">All products <ArrowRight size={14} /></Link></li>
+                    {hasNew && <li><Link href="/shop?new=true" onClick={() => setMega(false)} className="block rounded-lg px-2.5 py-2 hover:bg-mist">New arrivals</Link></li>}
+                    {hasFeatured && <li><Link href="/shop?featured=true" onClick={() => setMega(false)} className="block rounded-lg px-2.5 py-2 hover:bg-mist">Best sellers</Link></li>}
+                    <li><Link href="/categories" onClick={() => setMega(false)} className="block rounded-lg px-2.5 py-2 hover:bg-mist">All categories</Link></li>
                   </ul>
                 </div>
-                {menuProducts.length > 0 && (
-                  <ul className="grid grid-cols-3 gap-5">
-                    {menuProducts.slice(0, 3).map((p) => (
-                      <li key={p.id}>
-                        <Link href={`/products/${p.slug}`} onClick={() => setMega(false)} className="group block">
-                          <span className="relative block aspect-[5/4] overflow-hidden rounded-2xl bg-soft">
-                            <Image src={p.image} alt="" fill sizes="220px" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" unoptimized={p.image.startsWith("http")} />
-                          </span>
-                          <span className="mt-3 block truncate text-sm font-medium text-ink">{p.name}</span>
-                          <span className="text-xs text-muted">{p.categoryName}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <div>
+                  <p className="mb-2 text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Categories</p>
+                  <CategoryList
+                    categories={categories}
+                    onNavigate={() => setMega(false)}
+                    scrollClass="max-h-[min(55vh,360px)]"
+                    className="columns-3 gap-x-4 min-[1100px]:columns-4"
+                  />
+                </div>
               </div>
             </motion.div>
           )}
@@ -463,58 +515,62 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="fixed inset-y-0 left-0 z-[75] flex w-[min(380px,90vw)] flex-col bg-white shadow-[20px_0_60px_#05285f2e]"
+              className="fixed inset-y-0 left-0 z-[75] flex w-[min(360px,90vw)] flex-col bg-white shadow-[20px_0_60px_#05285f2e]"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "tween", duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ type: "tween", duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="flex items-center justify-between border-b border-line px-5 py-3">
-                <Link href="/" onClick={() => setOpen(false)} aria-label="Doorkart home"><Brand size={72} /></Link>
+              <div className="flex items-center justify-between border-b border-line px-4 py-2">
+                <Link href="/" onClick={() => setOpen(false)} aria-label="Doorkart home"><Brand size={52} /></Link>
                 <button data-autofocus className={iconButton} aria-label="Close menu" onClick={() => setOpen(false)}>
-                  <X size={24} />
+                  <X size={22} />
                 </button>
               </div>
               <button
                 type="button"
                 onClick={() => { setOpen(false); setSearchOpen(true); }}
-                className="mx-5 mt-5 flex h-12 items-center gap-3 rounded-full bg-mist px-5 text-left text-[15px] text-muted"
+                className="mx-4 mt-3 flex h-11 items-center gap-3 rounded-full bg-mist px-4 text-left text-sm text-muted"
               >
-                <Search size={18} aria-hidden="true" /> Search products
+                <Search size={17} aria-hidden="true" /> Search products
               </button>
-              <nav className="flex-1 overflow-y-auto px-5 pt-3 pb-6" aria-label="Mobile navigation">
-                <ul>
-                  {[
-                    { href: "/", label: "Home" },
-                    { href: "/shop", label: "Shop all" },
-                    ...categories.map((c) => ({ href: `/categories/${c.slug}`, label: c.name })),
-                    ...(hasNew ? [{ href: "/shop?new=true", label: "New arrivals" }] : []),
-                  ].map((item) => (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        onClick={() => setOpen(false)}
-                        aria-current={isActive(item.href) ? "page" : undefined}
-                        className="display flex items-center justify-between border-b border-line py-4 text-[28px] text-navy aria-[current=page]:text-blue"
-                      >
-                        {item.label} <ArrowRight size={18} className="text-muted" />
-                      </Link>
-                    </li>
-                  ))}
+              <nav className="flex-1 overflow-y-auto px-4 pt-2 pb-4" aria-label="Mobile navigation">
+                <ul className="text-[15px] font-medium text-navy">
+                  <li><Link href="/" onClick={() => setOpen(false)} className={mobileLink}>Home</Link></li>
+                  <li className="border-b border-line">
+                    <button type="button" aria-expanded={shopOpen} aria-controls="dk-mobile-shop" onClick={() => setShopOpen((v) => !v)} className="flex w-full items-center justify-between py-3.5 text-left">
+                      Shop <ChevronDown size={18} className={`transition-transform duration-300 ${shopOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {shopOpen && (
+                        <motion.div id="dk-mobile-shop" className="overflow-hidden" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.22 }}>
+                          <div className="pb-3">
+                            <Link href="/shop" onClick={() => setOpen(false)} className="mb-2 flex items-center justify-between rounded-lg bg-mist px-3 py-2.5 text-sm font-semibold">
+                              Shop all products <ArrowRight size={15} />
+                            </Link>
+                            <CategoryList categories={categories} onNavigate={() => setOpen(false)} scrollClass="max-h-[42vh]" />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </li>
+                  {hasNew && <li><Link href="/shop?new=true" onClick={() => setOpen(false)} className={mobileLink}>New Arrivals</Link></li>}
+                  {hasFeatured && <li><Link href="/shop?featured=true" onClick={() => setOpen(false)} className={mobileLink}>Best Sellers</Link></li>}
+                  <li><Link href="/about" onClick={() => setOpen(false)} className={mobileLink}>About Us</Link></li>
+                  <li><Link href="/contact" onClick={() => setOpen(false)} className={mobileLink}>Contact</Link></li>
                 </ul>
-                <ul className="mt-6 grid gap-1 text-[15px] font-medium text-ink">
-                  <li><Link href="/orders" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-mist"><PackageSearch size={19} /> Track an order</Link></li>
-                  <li><Link href="/signin" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-mist"><UserRound size={19} /> Sign in</Link></li>
-                  <li><Link href="/contact" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-mist"><Phone size={19} /> Contact &amp; support</Link></li>
+                <ul className="mt-3 grid gap-0.5 text-sm font-medium text-ink">
+                  <li><Link href="/orders" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-mist"><PackageSearch size={18} /> Track an order</Link></li>
+                  <li><Link href="/signin" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-mist"><UserRound size={18} /> Sign in</Link></li>
                 </ul>
               </nav>
-              <div className="border-t border-line p-5">
+              <div className="border-t border-line p-4">
                 <button
                   type="button"
                   onClick={() => { setOpen(false); openCart(); }}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange text-sm font-semibold text-navy"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-orange text-sm font-semibold text-navy"
                 >
-                  <ShoppingBag size={18} /> View bag{visibleCount > 0 ? ` (${visibleCount})` : ""}
+                  <ShoppingBag size={17} /> View bag{visibleCount > 0 ? ` (${visibleCount})` : ""}
                 </button>
               </div>
             </motion.div>
@@ -522,18 +578,5 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
         )}
       </AnimatePresence>
     </>
-  );
-}
-
-function MegaLink({ href, children, onNavigate }) {
-  return (
-    <Link
-      href={href}
-      onClick={onNavigate}
-      className="group flex items-center justify-between rounded-xl px-3 py-2.5 text-[17px] text-navy transition-colors hover:bg-mist"
-    >
-      <span className="display text-[26px]">{children}</span>
-      <ArrowRight size={17} className="-translate-x-1 text-orange opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
-    </Link>
   );
 }
