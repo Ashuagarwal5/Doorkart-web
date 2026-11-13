@@ -249,10 +249,13 @@ export function SiteHeader({ categories = [], menuProducts = [], hasNew = false 
     return () => window.removeEventListener("scroll", listener);
   }, []);
 
-  useEffect(() => {
+  // Close menus when the route changes (state adjusted during render, not in an effect).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
     setOpen(false);
     setMega(false);
-  }, [pathname]);
+  }
 
   // Mobile drawer: scroll lock, Esc, focus trap.
   useEffect(() => {

@@ -26,9 +26,7 @@ export function CatalogBrowser({ catalog, category }) {
   const pageNumber = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const isNew = params.get("new") === "true";
   const inStock = params.get("inStock") === "true";
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(!catalog.demo);
-  const [error, setError] = useState("");
+  const [state, setState] = useState({ key: "", data: null, error: "" });
   const [retry, setRetry] = useState(0);
   const [sheet, setSheet] = useState(null); // "filter" | "sort" | null
   const sheetRef = useRef(null);
@@ -39,20 +37,21 @@ export function CatalogBrowser({ catalog, category }) {
   if (isNew) query.set("new", "true");
   if (inStock) query.set("inStock", "true");
   const queryString = query.toString();
+  const requestKey = `${queryString}#${retry}`;
+  const loading = !catalog.demo && state.key !== requestKey;
+  const result = state.key === requestKey ? state.data : null;
+  const error = state.key === requestKey ? state.error : "";
 
   useEffect(() => {
     if (catalog.demo) return;
     let cancelled = false;
-    setLoading(true);
-    setError("");
     storeRequest(`/products?${queryString}`)
-      .then((data) => !cancelled && setResult(data))
-      .catch((e) => !cancelled && setError(e.message))
-      .finally(() => !cancelled && setLoading(false));
+      .then((data) => !cancelled && setState({ key: requestKey, data, error: "" }))
+      .catch((e) => !cancelled && setState({ key: requestKey, data: null, error: e.message }));
     return () => {
       cancelled = true;
     };
-  }, [catalog.demo, queryString, retry]);
+  }, [catalog.demo, queryString, requestKey]);
 
   // Bottom sheet: scroll lock, Esc, focus trap.
   useEffect(() => {
