@@ -1,14 +1,14 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, ChevronDown, Menu, PackageSearch, Phone, Search, SearchX, ShoppingBag, UserRound, X } from "lucide-react";
 import { useCart } from "./store-provider";
 import { Brand } from "./brand";
 import { storeRequest } from "@/lib/client-api";
-import { money, productImage } from "@/lib/format";
+import { loadUnoptimized, money, productImage } from "@/lib/format";
 
 export { Brand };
 
@@ -200,7 +200,7 @@ function SearchOverlay({ open, onClose, categories }) {
                         <li key={p.id}>
                           <Link href={`/products/${p.slug}`} onClick={onClose} data-result className="flex items-center gap-4 rounded-xl p-2 hover:bg-ivory focus-visible:bg-ivory">
                             <span className="relative size-16 flex-none overflow-hidden rounded-xl bg-soft">
-                              <Image src={productImage(p)} alt="" fill sizes="64px" className="object-cover" unoptimized={productImage(p).startsWith("http")} />
+                              <Image src={productImage(p)} alt="" fill sizes="64px" className="object-cover" unoptimized={loadUnoptimized(productImage(p))} />
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-[15px] font-medium text-ink">{p.name}</span>
@@ -251,7 +251,8 @@ function CategoryList({ categories, onNavigate, className = "", scrollClass = ""
       ) : shown.length === 0 ? (
         <p className="py-3 text-sm text-muted" role="status">No categories match “{term}”.</p>
       ) : (
-        <ul className={`${scrollClass} overflow-y-auto overscroll-contain ${className}`}>
+        <div className={`${scrollClass} overflow-y-auto overscroll-contain pr-1`} tabIndex={categories.length > 12 ? 0 : undefined} role={categories.length > 12 ? "region" : undefined} aria-label={categories.length > 12 ? "Category list" : undefined}>
+        <ul className={className}>
           {shown.map((c) => (
             <li key={c.id} className="break-inside-avoid">
               <Link
@@ -264,13 +265,26 @@ function CategoryList({ categories, onNavigate, className = "", scrollClass = ""
             </li>
           ))}
         </ul>
+        </div>
       )}
     </div>
   );
 }
 
+// useSearchParams() makes its caller dynamic, so it lives in this tiny boundary instead of the whole header
+// (otherwise every page shell would be postponed behind the splash screen).
+function QuerySync({ onQuery }) {
+  const value = useSearchParams().toString();
+  useEffect(() => {
+    onQuery(value);
+  }, [value, onQuery]);
+  return null;
+}
+
 export function SiteHeader({ categories = [], hasNew = false, hasFeatured = false }) {
   const pathname = usePathname();
+  const [queryString, setQueryString] = useState("");
+  const query = new URLSearchParams(queryString);
   const { count, openCart } = useCart();
   const hydrated = useSyncExternalStore(
     () => () => {},
@@ -348,9 +362,14 @@ export function SiteHeader({ categories = [], hasNew = false, hasFeatured = fals
   }, [mega]);
 
   const isActive = (href) => {
-    const [path] = href.split("?");
+    const [path, qs] = href.split("?");
     if (path === "/") return pathname === "/";
-    return href.includes("?") ? false : pathname.startsWith(path);
+    if (path === "/shop") {
+      const filtered = query.get("new") === "true" || query.get("featured") === "true";
+      if (!pathname.startsWith("/shop")) return false;
+      return qs ? query.get(qs.split("=")[0]) === "true" : !filtered;
+    }
+    return pathname.startsWith(path);
   };
   // Fixed primary navigation. Categories never appear here; they live in the Shop menu.
   const nav = [
@@ -380,6 +399,9 @@ export function SiteHeader({ categories = [], hasNew = false, hasFeatured = fals
       <a href="#main" className="fixed -top-24 left-4 z-[100] rounded-full bg-navy px-5 py-3 text-sm font-semibold text-white focus:top-3">
         Skip to content
       </a>
+      <Suspense fallback={null}>
+        <QuerySync onQuery={setQueryString} />
+      </Suspense>
       <AnnouncementBar />
       <header
         ref={headerRef}
@@ -416,7 +438,12 @@ export function SiteHeader({ categories = [], hasNew = false, hasFeatured = fals
                     aria-expanded={mega}
                     aria-controls="dk-mega"
                     onPointerDown={() => (wasOpen.current = mega)}
-                    onClick={(e) => setMega(e.detail === 0 ? !mega : !wasOpen.current)}
+                    onClick={(e) => {
+                      const next = e.detail === 0 ? !mega : !wasOpen.current;
+                      setMega(next);
+                      // Keyboard users land inside the panel (filter box or first link).
+                      if (next && e.detail === 0) requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector("#dk-mega input, #dk-mega a")?.focus()));
+                    }}
                     className="-ml-0.5 grid size-8 place-items-center rounded-full text-ink hover:bg-mist"
                   >
                     <ChevronDown size={15} className={`transition-transform duration-300 ${mega ? "rotate-180" : ""}`} aria-hidden="true" />

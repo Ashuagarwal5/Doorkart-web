@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "motion/react";
+import { categoryLabel } from "@/lib/labels";
 const CartContext = createContext(null);
 const KEY = "doorkart.web.cart.v1";
 const validLine = (value) => {
@@ -38,7 +39,10 @@ export function StoreProvider({ children }) {
         if (Array.isArray(stored)) {
           const unique = new Map();
           for (const line of stored.filter(validLine).slice(0, 50))
-            unique.set(line.product.id, line);
+            unique.set(line.product.id, {
+              ...line,
+              product: { ...line.product, category: { ...line.product.category, name: categoryLabel(line.product.category.slug, line.product.category.name) } },
+            });
           setLines([...unique.values()]);
         }
       } catch {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { Check, ShoppingBag } from "lucide-react";
-import { discountPercent, money, productImage, secondImage } from "@/lib/format";
+import { discountPercent, loadUnoptimized, money, productImage, secondImage } from "@/lib/format";
 import { useCart } from "./store-provider";
 
 export function StoreImage({
@@ -24,7 +24,7 @@ export function StoreImage({
       fill
       sizes={sizes}
       preload={preload}
-      unoptimized={src.startsWith("http")}
+      unoptimized={loadUnoptimized(src)}
       onError={() => setFailed(true)}
     />
   );

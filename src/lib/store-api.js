@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { sampleCategories, sampleProducts } from "./sample-catalog";
+import { categoryLabel } from "./labels";
 export const apiBase = () =>
   process.env.DOORKART_API_URL?.replace(/\/$/, "") || "";
 export function mediaUrl(value) {
@@ -52,6 +53,7 @@ export async function backend(path, init = {}) {
 }
 export const normalizeProduct = (p) => ({
   ...p,
+  category: { ...p.category, name: categoryLabel(p.category.slug, p.category.name) },
   images: p.images.map((i) => ({
     ...i,
     url: mediaUrl(i.url) || "/assets/product-placeholder.svg",
@@ -74,9 +76,22 @@ export async function getCatalog() {
       backend("/products?limit=50&sort=newest"),
       backend("/shop").catch(() => null),
     ]);
+    // Development-only QA aid: MOCK_CATEGORIES=40 appends fake categories (never in production builds).
+    const mock =
+      process.env.NODE_ENV !== "production" && Number(process.env.MOCK_CATEGORIES) > 0
+        ? Array.from({ length: Math.min(Number(process.env.MOCK_CATEGORIES), 60) }, (_, i) => ({
+            id: `mock-${i}`,
+            name: `Mock Category ${String(i + 1).padStart(2, "0")}${i % 7 === 0 ? " Gifts & Accessories" : ""}`,
+            slug: `mock-category-${i + 1}`,
+            description: null,
+            imageUrl: null,
+            displayOrder: 99,
+          }))
+        : [];
     return {
-      categories: categories.map((c) => ({
+      categories: [...categories, ...mock].map((c) => ({
         ...c,
+        name: categoryLabel(c.slug, c.name),
         imageUrl: mediaUrl(c.imageUrl),
       })),
       products: page.items.map(normalizeProduct),

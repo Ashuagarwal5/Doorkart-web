@@ -40,12 +40,23 @@ export function CatalogBrowser({ catalog, category }) {
   if (featured) query.set("featured", "true");
   const queryString = query.toString();
   const requestKey = `${queryString}#${retry}`;
-  const loading = !catalog.demo && state.key !== requestKey;
-  const result = state.key === requestKey ? state.data : null;
-  const error = state.key === requestKey ? state.error : "";
+  // The unfiltered first page can be shown instantly from the (cached) catalogue the server already sent,
+  // as long as that catalogue is complete. Every filter, search, sort and page still uses the live API.
+  const catalogComplete = !catalog.demo && catalog.products.length > 0 && catalog.products.length < 50;
+  const instant =
+    catalogComplete && !search && !isNew && !inStock && !featured && sort === "newest" && pageNumber === 1
+      ? (() => {
+          const all = catalog.products.filter((p) => !selected || p.category.slug === selected);
+          return { items: all.slice(0, 12), pagination: { total: all.length, totalPages: Math.ceil(all.length / 12) } };
+        })()
+      : null;
+  const hasInstant = instant !== null;
+  const loading = !catalog.demo && !instant && state.key !== requestKey;
+  const result = instant || (state.key === requestKey ? state.data : null);
+  const error = !instant && state.key === requestKey ? state.error : "";
 
   useEffect(() => {
-    if (catalog.demo) return;
+    if (catalog.demo || hasInstant) return;
     let cancelled = false;
     storeRequest(`/products?${queryString}`)
       .then((data) => !cancelled && setState({ key: requestKey, data, error: "" }))
@@ -53,7 +64,7 @@ export function CatalogBrowser({ catalog, category }) {
     return () => {
       cancelled = true;
     };
-  }, [catalog.demo, queryString, requestKey]);
+  }, [catalog.demo, hasInstant, queryString, requestKey]);
 
   // Bottom sheet: scroll lock, Esc, focus trap.
   useEffect(() => {
