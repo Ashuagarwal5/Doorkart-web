@@ -16,7 +16,7 @@ export function Brand({ size = 84, className = "" }) {
         width={1254}
         height={1254}
         sizes={`${Math.ceil(size * 1.2 * 2)}px`}
-        priority={size >= 80}
+        loading="eager"
         className="-mt-[19.1%] -ml-[10%] block w-[120%] max-w-none"
       />
     </span>

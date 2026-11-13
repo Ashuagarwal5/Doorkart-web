@@ -141,7 +141,7 @@ function Gallery({ product, media }) {
                   src={image.url}
                   alt={image.altText || product.name}
                   preload={i === 0}
-                  sizes="(max-width: 760px) 100vw, 50vw"
+                  sizes="(max-width: 900px) 100vw, 50vw"
                 />
               )}
             </div>
@@ -157,7 +157,7 @@ function Gallery({ product, media }) {
             <Maximize2 size={18} />
           </button>
         )}
-        <span className="pointer-events-none absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-navy max-[760px]:hidden">
+        <span className="pointer-events-none absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-navy max-[760px]:hidden [@media(hover:none)]:hidden">
           <ZoomIn size={14} /> Hover to zoom
         </span>
         {media.length > 1 && (

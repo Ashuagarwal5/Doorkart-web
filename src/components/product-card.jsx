@@ -31,7 +31,7 @@ export function StoreImage({
 }
 
 // Compact product card: framed square image, clear price hierarchy, quick add underneath.
-export function ProductCard({ product, sizes = "(max-width: 760px) 50vw, (max-width: 1280px) 25vw, 20vw", priority = false }) {
+export function ProductCard({ product, sizes = "(max-width: 760px) 50vw, (max-width: 1050px) 33vw, (max-width: 1280px) 25vw, 20vw", priority = false }) {
   const { add, ready, lines } = useCart();
   const quantity = lines.find((l) => l.product.id === product.id)?.quantity || 0;
   const full = quantity >= Math.min(999, product.availableQuantity);

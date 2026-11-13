@@ -69,6 +69,7 @@ export function CatalogBrowser({ catalog, category }) {
   // Bottom sheet: scroll lock, Esc, focus trap.
   useEffect(() => {
     if (!sheet) return;
+    const previous = document.activeElement;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const frame = requestAnimationFrame(() => sheetRef.current?.querySelector("[data-autofocus]")?.focus());
@@ -90,6 +91,7 @@ export function CatalogBrowser({ catalog, category }) {
       cancelAnimationFrame(frame);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
+      if (previous instanceof HTMLElement) previous.focus();
     };
   }, [sheet]);
 
@@ -174,7 +176,7 @@ export function CatalogBrowser({ catalog, category }) {
     <label className="inline-flex items-center gap-2 text-sm text-sub">
       <span className="max-[760px]:sr-only">Sort by</span>
       <select
-        className="rounded-full border border-navy/20 bg-white py-2.5 pr-8 pl-4 text-sm font-medium text-navy"
+        className="rounded-full border border-navy/55 bg-white py-2.5 pr-8 pl-4 text-sm font-medium text-navy"
         value={sort}
         onChange={(e) => change("sort", e.target.value === "newest" ? "" : e.target.value)}
       >
@@ -225,7 +227,7 @@ export function CatalogBrowser({ catalog, category }) {
         <aside className="max-[900px]:hidden" aria-label="Filters">
           <div className="sticky top-24">
             <form
-              className="mb-6 flex items-center gap-2 rounded-full border border-navy/20 bg-white pr-1 pl-4 focus-within:border-blue"
+              className="mb-6 flex items-center gap-2 rounded-full border border-navy/55 bg-white pr-1 pl-4 focus-within:border-blue"
               key={search}
               role="search"
               onSubmit={(e) => {
@@ -262,7 +264,7 @@ export function CatalogBrowser({ catalog, category }) {
             <>
               <div className={listingGrid}>
                 {items.map((p, i) => (
-                  <ProductCard key={p.id} product={p} priority={i < 4} sizes="(max-width: 760px) 50vw, (max-width: 1280px) 25vw, 20vw" />
+                  <ProductCard key={p.id} product={p} priority={i < 4} sizes="(max-width: 760px) 50vw, (max-width: 1280px) 30vw, 20vw" />
                 ))}
               </div>
               {totalPages > 1 && (
@@ -316,7 +318,7 @@ export function CatalogBrowser({ catalog, category }) {
                 {sheet === "filter" ? (
                   <>
                     <form
-                      className="mb-6 flex items-center gap-2 rounded-full border border-navy/20 pr-1 pl-4"
+                      className="mb-6 flex items-center gap-2 rounded-full border border-navy/55 pr-1 pl-4"
                       role="search"
                       onSubmit={(e) => {
                         e.preventDefault();

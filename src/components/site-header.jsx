@@ -124,7 +124,7 @@ function SearchOverlay({ open, onClose, categories }) {
             className="relative max-h-[92svh] overflow-y-auto bg-white pt-4 pb-6 shadow-lift"
           >
             <div className="container max-w-[820px]">
-              <form role="search" onSubmit={submit} className="flex items-center gap-3 border-b-2 border-navy pb-3">
+              <form role="search" onSubmit={submit} className="flex items-center gap-3 border-b-2 border-navy pb-3 focus-within:border-blue">
                 <Search size={22} className="flex-none text-navy" aria-hidden="true" />
                 <input
                   ref={input}
@@ -301,6 +301,7 @@ export function SiteHeader({ categories = [], hasNew = false, hasFeatured = fals
   const drawer = useRef(null);
   const headerRef = useRef(null);
   const megaTimer = useRef(0);
+  const megaToggle = useRef(null);
   const wasOpen = useRef(false); // hover may already have opened the menu when the toggle is clicked
 
   useEffect(() => {
@@ -351,7 +352,12 @@ export function SiteHeader({ categories = [], hasNew = false, hasFeatured = fals
   // Close the mega menu on Esc or when keyboard focus leaves the header.
   useEffect(() => {
     if (!mega) return;
-    const onKey = (e) => e.key === "Escape" && setMega(false);
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      // Keep keyboard focus: if it was inside the panel, hand it back to the toggle button.
+      if (document.getElementById("dk-mega")?.contains(document.activeElement)) megaToggle.current?.focus();
+      setMega(false);
+    };
     const onFocus = (e) => headerRef.current && !headerRef.current.contains(e.target) && setMega(false);
     document.addEventListener("keydown", onKey);
     document.addEventListener("focusin", onFocus);
@@ -433,6 +439,7 @@ export function SiteHeader({ categories = [], hasNew = false, hasFeatured = fals
                     {item.label}
                   </Link>
                   <button
+                    ref={megaToggle}
                     type="button"
                     aria-label="Browse shop categories"
                     aria-expanded={mega}

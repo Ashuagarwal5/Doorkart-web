@@ -63,7 +63,7 @@ export const summaryNote = "mb-5 text-[13px] leading-[1.8] text-muted";
 
 // ---- Forms ----
 export const formLabel = "text-sm font-semibold text-navy [&>span]:font-normal [&>span]:text-muted";
-export const formInput = "mt-1.5 block min-h-11 w-full rounded-xl border border-navy/20 bg-white px-3.5 py-2.5 text-[15px] text-ink transition-colors placeholder:text-muted/70 hover:border-navy/40 focus:border-blue focus:outline-2 focus:outline-blue/30 max-[760px]:text-base";
+export const formInput = "mt-1.5 block min-h-11 w-full rounded-xl border border-navy/55 bg-white px-3.5 py-2.5 text-[15px] text-ink transition-colors placeholder:text-muted/70 hover:border-navy/80 focus:border-blue focus:outline-2 focus:outline-blue/30 max-[760px]:text-base";
 
 // Legacy: pointer spotlight (no longer used by new sections, kept for compatibility)
 export const spotlight = "relative";

@@ -277,12 +277,12 @@ export function OrderSuccess() {
 
   return (
     <div className="mx-auto max-w-[760px]">
-      <div className="mb-[34px] text-center">
-        <span className="mx-auto mt-3.5 mb-6 grid size-[68px] place-items-center rounded-full bg-[#e9f1e6] text-[#5a8054]">
+      <div className="mb-6 text-center">
+        <span className="mx-auto mt-3.5 mb-6 grid size-[68px] place-items-center rounded-full bg-[#e6f4ea] text-[#1d6b3a]">
           <Check size={32} />
         </span>
         <span className={eyebrow}>A LITTLE SOMETHING TO LOOK FORWARD TO</span>
-        <h1 className="my-[19px] text-[42px] font-[550] max-[760px]:text-[34px]">
+        <h1 className="display my-3 text-[clamp(1.75rem,3vw,2.25rem)] text-navy">
           Your order is <em className={serif}>confirmed.</em>
         </h1>
         <p className="text-[15px] text-muted">
