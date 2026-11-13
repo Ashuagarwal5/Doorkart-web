@@ -8,17 +8,15 @@ import {
   bigEmpty,
   bigEmptyTitle,
   button,
+  buttonOutline,
   category,
   emptyText,
   errorNotice,
   eyebrow,
   notice,
-  pageHeading,
-  pageLead,
   pageLoading,
   pageTitle,
   qtySmall,
-  serif,
   summaryBox,
   summaryNote,
   summaryRow,
@@ -29,122 +27,95 @@ import {
 
 export function CartPage({ demo }) {
   const { lines, ready, storageError, update, remove } = useCart();
-  if (!ready) return <p className={pageLoading}>Opening your bag…</p>;
+  if (!ready) return <p className={pageLoading} role="status">Opening your bag…</p>;
   if (!lines.length)
     return (
       <div className={bigEmpty}>
-        <ShoppingBag size={54} strokeWidth={1} />
-        <span className={eyebrow}>A LITTLE ROOM FOR SOMETHING GOOD</span>
+        <ShoppingBag size={52} strokeWidth={1.1} />
+        <span className={eyebrow}>Your bag</span>
         <h1 className={bigEmptyTitle}>Your bag is waiting.</h1>
-        <p className={emptyText}>Let’s find your next favourite.</p>
+        <p className={emptyText}>Nothing here yet. Let’s find something worth bringing home.</p>
         <Link href="/shop" className={button}>
           Explore the collection <ArrowRight size={18} />
         </Link>
       </div>
     );
   const subtotal = lines.reduce((n, l) => n + l.quantity * l.product.sellingPricePaise, 0);
+  const items = lines.reduce((n, l) => n + l.quantity, 0);
   return (
     <>
-      <div className={pageHeading}>
-        <span className={eyebrow}>YOUR GOOD FINDS, ALL TOGETHER</span>
+      <header className="pt-4 pb-10 max-[760px]:pb-7">
+        <span className={eyebrow}>Your bag · {items} {items === 1 ? "item" : "items"}</span>
         <h1 className={pageTitle}>
-          In the <em className={serif}>bag.</em>
+          In the <em className="text-blue">bag.</em>
         </h1>
-        <p className={pageLead}>A little closer to your next favourite.</p>
-      </div>
-      {demo && (
-        <p className={notice}>
-          This bag contains sample products. Checkout will open when the live store is connected.
-        </p>
-      )}
-      {storageError && (
-        <p className={errorNotice}>
-          Your browser couldn’t save this bag. It may be lost when you leave this page.
-        </p>
-      )}
+      </header>
+      {demo && <p className={notice}>This bag contains sample products. Checkout will open when the live store is connected.</p>}
+      {storageError && <p className={errorNotice}>Your browser couldn’t save this bag. It may be lost when you leave this page.</p>}
       <div className={twoColumn}>
-        <div>
+        <ul className="border-t border-line">
           {lines.map(({ product, quantity }) => (
-            <article
-              className="flex gap-[21px] border-b border-line py-6 first:pt-0 max-[760px]:gap-3 max-[400px]:gap-[9px]"
-              key={product.id}
-            >
+            <li className="flex gap-5 border-b border-line py-6 max-[560px]:gap-3" key={product.id}>
               <Link
-                className="relative h-[140px] w-[115px] flex-none overflow-hidden rounded-lg bg-[#eee] max-[1050px]:h-[120px] max-[1050px]:w-[90px] max-[760px]:h-[108px] max-[760px]:w-[82px] max-[400px]:h-[94px] max-[400px]:w-[65px]"
+                className="relative h-36 w-28 flex-none overflow-hidden rounded-2xl bg-soft max-[560px]:h-28 max-[560px]:w-[88px]"
                 href={`/products/${product.slug}`}
+                aria-label={`View ${product.name}`}
               >
-                <StoreImage
-                  className="object-cover"
-                  src={productImage(product)}
-                  alt={product.name}
-                  sizes="120px"
-                />
+                <StoreImage className="object-cover" src={productImage(product)} alt="" sizes="120px" />
               </Link>
-              <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <span className={category}>{product.category.name}</span>
-                <h2 className="my-[7px] text-base leading-normal font-[550] max-[760px]:text-sm">
-                  <Link href={`/products/${product.slug}`}>{product.name}</Link>
+                <h2 className="mt-1 text-base leading-snug font-semibold text-navy">
+                  <Link href={`/products/${product.slug}`} className="hover:text-blue">{product.name}</Link>
                 </h2>
-                <p className="mb-3.5 text-sm text-muted">{money(product.sellingPricePaise)} each</p>
-                <div className={qtySmall}>
-                  <button
-                    aria-label={`Decrease ${product.name} quantity`}
-                    disabled={quantity <= 1}
-                    onClick={() => update(product.id, quantity - 1)}
-                  >
-                    <Minus size={15} />
-                  </button>
-                  <span>{quantity}</span>
-                  <button
-                    aria-label={`Increase ${product.name} quantity`}
-                    disabled={quantity >= Math.min(999, product.availableQuantity)}
-                    onClick={() => update(product.id, quantity + 1)}
-                  >
-                    <Plus size={15} />
-                  </button>
+                <p className="mt-1 text-sm text-muted">{money(product.sellingPricePaise)} each</p>
+                <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                  <div className={qtySmall}>
+                    <button aria-label={`Decrease ${product.name} quantity`} disabled={quantity <= 1} onClick={() => update(product.id, quantity - 1)}>
+                      <Minus size={15} />
+                    </button>
+                    <span aria-live="polite">{quantity}</span>
+                    <button aria-label={`Increase ${product.name} quantity`} disabled={quantity >= Math.min(999, product.availableQuantity)} onClick={() => update(product.id, quantity + 1)}>
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                  <strong className="text-base text-navy">{money(product.sellingPricePaise * quantity)}</strong>
                 </div>
               </div>
-              <div className="flex flex-none flex-col items-end justify-between pt-[7px] pb-1 max-[400px]:max-w-[62px]">
-                <strong>{money(product.sellingPricePaise * quantity)}</strong>
-                <button
-                  className="flex items-center gap-[5px] p-1.5 text-sm text-muted"
-                  aria-label={`Remove ${product.name}`}
-                  onClick={() => remove(product.id)}
-                >
-                  <Trash2 size={16} />
-                  <span className="max-[760px]:hidden">Remove</span>
-                </button>
-              </div>
-            </article>
+              <button
+                className="-mr-2 grid size-11 flex-none place-items-center self-start rounded-full text-muted hover:bg-mist hover:text-navy"
+                aria-label={`Remove ${product.name}`}
+                onClick={() => remove(product.id)}
+              >
+                <Trash2 size={18} />
+              </button>
+            </li>
           ))}
-        </div>
-        <aside className={summaryBox}>
-          <h2 className={summaryTitle}>A little overview</h2>
+        </ul>
+        <aside className={summaryBox} aria-label="Order summary">
+          <h2 className={summaryTitle}>Order summary</h2>
           <div className={summaryRow}>
-            <span>Items subtotal</span>
+            <span>Subtotal</span>
             <strong>{money(subtotal)}</strong>
           </div>
           <div className={summaryRow}>
             <span>Delivery</span>
-            <span>Checked at checkout</span>
+            <span>Calculated at checkout</span>
           </div>
           <div className={summaryTotal}>
-            <span>Estimated subtotal</span>
+            <span>Estimated total</span>
             <strong>{money(subtotal)}</strong>
           </div>
-          <p className={summaryNote}>
-            Final prices, stock, delivery charges, and total are validated by the store when you
-            place your order.
+          <p className={`${summaryNote} mt-3`}>
+            Final prices, stock, delivery charges and total are confirmed by the store when you place your order.
           </p>
           <Link className={`${button} w-full`} href="/checkout">
             Continue to checkout <ArrowRight size={18} />
           </Link>
-          <Link className="mt-[19px] block text-center text-sm underline" href="/shop">
-            A little more exploring?
+          <Link className={`${buttonOutline} mt-3 w-full`} href="/shop">
+            Continue shopping
           </Link>
-          <p className="mt-[21px] flex items-start justify-center gap-[7px] text-center text-sm leading-[1.8] text-muted">
-            Cash on Delivery only. No online payment.
-          </p>
+          <p className="mt-5 text-center text-xs leading-[1.7] text-muted">Cash on Delivery. No online payment.</p>
         </aside>
       </div>
     </>

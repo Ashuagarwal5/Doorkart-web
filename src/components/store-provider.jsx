@@ -1,7 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { Check, ShoppingBag } from "lucide-react";
+import { MotionConfig } from "motion/react";
 const CartContext = createContext(null);
 const KEY = "doorkart.web.cart.v1";
 const validLine = (value) => {
@@ -30,7 +29,8 @@ export function StoreProvider({ children }) {
   const [lines, setLines] = useState([]);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const [toast, setToast] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [lastAdded, setLastAdded] = useState(null);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -56,11 +56,6 @@ export function StoreProvider({ children }) {
       window.setTimeout(() => setStorageError(true), 0);
     }
   }, [lines, ready]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 3000);
-    return () => clearTimeout(timer);
-  }, [toast]);
   const add = (product, quantity = 1) => {
     if (
       !ready ||
@@ -83,7 +78,8 @@ export function StoreProvider({ children }) {
           )
         : [...current, { product, quantity: next }];
     });
-    setToast(`${product.name} added to your bag`);
+    setLastAdded(product.id);
+    setDrawerOpen(true);
   };
   const update = (id, quantity) => {
     if (!Number.isInteger(quantity) || quantity < 1) return;
@@ -115,28 +111,13 @@ export function StoreProvider({ children }) {
           remove: (id) =>
             setLines((current) => current.filter((l) => l.product.id !== id)),
           clear: () => setLines([]),
+          drawerOpen,
+          lastAdded,
+          openCart: () => setDrawerOpen(true),
+          closeCart: () => setDrawerOpen(false),
         }}
       >
         {children}
-        <div className="pointer-events-none fixed bottom-7 left-1/2 z-80 w-max max-w-[calc(100%-32px)] -translate-x-1/2 max-[760px]:bottom-[18px]" role="status" aria-live="polite">
-          <AnimatePresence>
-            {toast && (
-              <motion.div
-                key={toast}
-                className="flex items-center gap-[13px] rounded-[11px] bg-navy px-[19px] py-4 text-white shadow-[0_8px_35px_#08234c28]"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-              >
-                <span className="grid size-[27px] place-items-center rounded-full bg-[#ffffff20]">
-                  <Check size={17} />
-                </span>
-                <p className="text-sm">{toast}</p>
-                <ShoppingBag size={18} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
       </CartContext.Provider>
     </MotionConfig>
   );

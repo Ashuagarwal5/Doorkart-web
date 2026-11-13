@@ -1,49 +1,56 @@
 @import "tailwindcss";
 
-/* Design tokens. Use them as Tailwind classes: bg-navy, text-orange, shadow-lift, ease-soft, animate-marquee ... */
+/* ------------------------------------------------------------------
+   Doorkart design tokens (navy / royal blue / orange on warm white).
+   Use as Tailwind classes: bg-navy, text-ink, bg-ivory, font-display ...
+   ------------------------------------------------------------------ */
 @theme {
-  --color-navy: #0a234b;
-  --color-blue: #0758c9;
-  --color-orange: #ff6b1a;
-  --color-paper: #fafaf8;
-  --color-muted: #6e7682;
-  --color-line: #e2e6ea;
-  --color-soft: #f3f5f7;
-  --color-ink: #10213c;
-  --color-sub: #52627d;
-  --color-orange-soft: #fff0e6;
-  --color-blue-soft: #e8f0fc;
-  --color-dk-navy: #0b1f4b;
-  --color-dk-orange: #f26a1b;
-  --color-dk-line: #e8ebf2;
+  --color-navy: #05285f;
+  --color-blue: #0069d9;
+  --color-orange: #ff8500;
+  --color-orange-ink: #b85a00; /* orange for small text on white (AA) */
+  --color-ivory: #fafaf7;
+  --color-paper: #fafaf7;
+  --color-mist: #edf4fc;
+  --color-ink: #12213a;
+  --color-sub: #4a5a73;
+  --color-muted: #64748b;
+  --color-line: #e5eaf0;
+  --color-soft: #f3f6fa;
+  --color-orange-soft: #fff1e0;
+  --color-blue-soft: #edf4fc;
+  --color-deep: #031a40; /* footer / dark panels */
 
-  --font-sans: var(--font-jakarta), Arial, Helvetica, sans-serif;
+  /* legacy aliases so older markup keeps rendering */
+  --color-dk-navy: #05285f;
+  --color-dk-orange: #ff8500;
+  --color-dk-line: #e5eaf0;
 
-  --shadow-soft: 0 10px 30px #0a234b14;
-  --shadow-lift: 0 18px 44px #0a234b24;
+  --font-sans: var(--font-jakarta), "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-instrument), Georgia, "Times New Roman", serif;
+
+  --shadow-soft: 0 6px 24px #05285f0f;
+  --shadow-lift: 0 18px 44px #05285f1f;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-spin-slow: spin-slow 8s linear infinite;
-  --animate-marquee: marquee 38s linear infinite;
-  --animate-float-a: float-a 7s ease-in-out infinite;
-  --animate-float-b: float-b 6s ease-in-out infinite;
-  --animate-halo: halo 5s ease-in-out infinite alternate;
-  --animate-ping-soft: ping-soft 2s infinite;
-  --animate-gradient-pan: gradient-pan 8s ease-in-out infinite alternate;
-  --animate-drift: drift 24s linear infinite;
-  --animate-pop: pop 0.35s var(--ease-soft);
-  --animate-shimmer: shimmer 1.6s linear 3;
+  --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-fq-open: fq-open 0.4s var(--ease-soft);
+  --animate-pop: pop 0.35s var(--ease-soft);
 }
 
-/* ---------- Base ---------- */
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 120px;
+    scroll-padding-top: 110px;
+    -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply overflow-x-clip bg-paper text-base text-ink antialiased;
+    @apply overflow-x-clip bg-ivory text-base text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   button:not(:disabled),
   select,
@@ -53,85 +60,43 @@
   button:disabled {
     @apply cursor-not-allowed opacity-45;
   }
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible {
-    @apply outline-[3px] outline-offset-4 outline-orange;
+  :focus-visible {
+    @apply outline-2 outline-offset-3 outline-blue;
   }
   input[type="checkbox"] {
-    @apply size-[15px] accent-blue;
+    @apply size-4 accent-navy;
+  }
+  ::selection {
+    background: #ffd9a8;
+    color: #05285f;
   }
 }
 
-/* Thin page scrollbar (Firefox / Chrome 121+). */
 html {
   scrollbar-width: thin;
   scrollbar-color: #b3bccb transparent;
 }
 
-/* Page width: 1240px, then side gutters of 60px / 32px on smaller screens. */
+/* Page width: 1280px, then side gutters of 40px / 24px / 16px on smaller screens. */
 @utility container {
-  width: min(1240px, calc(100% - 80px));
+  width: min(1280px, calc(100% - 80px));
   margin-inline: auto;
   @media (width <= 1050px) {
-    width: calc(100% - 60px);
+    width: calc(100% - 48px);
   }
-  @media (width <= 760px) {
+  @media (width <= 560px) {
     width: calc(100% - 32px);
   }
 }
 
-/* ---------- Keyframes (used by the animate-* tokens above and by arbitrary animate-[...] classes) ---------- */
-@keyframes spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
+/* Display type: large editorial serif, tight tracking. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
 }
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-@keyframes float-a {
-  50% {
-    transform: translateY(-12px) rotate(1deg);
-  }
-}
-@keyframes float-b {
-  50% {
-    transform: translateY(10px) rotate(-3deg);
-  }
-}
-@keyframes halo {
-  to {
-    transform: scale(1.12);
-    opacity: 0.7;
-  }
-}
-@keyframes ping-soft {
-  70% {
-    box-shadow: 0 0 0 9px #ff6b1a00;
-  }
-}
-@keyframes gradient-pan {
-  to {
-    background-position: 100% 0;
-  }
-}
-@keyframes drift {
-  to {
-    transform: translate(28px, 28px);
-  }
-}
-@keyframes pop {
-  0% {
-    transform: scale(0.4);
-  }
-  60% {
-    transform: scale(1.25);
-  }
-}
+
 @keyframes shimmer {
   to {
     background-position: -200% 0;
@@ -140,64 +105,35 @@ html {
 @keyframes fq-open {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-6px);
   }
 }
-@keyframes underline-draw {
+@keyframes pop {
+  0% {
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+}
+@keyframes marquee {
   to {
-    background-size: 100% 5px;
+    transform: translateX(-50%);
   }
 }
 
-/* ---------- Scroll-driven effects ----------
-   Progressive enhancement: wrapped in @supports so content is always visible where unsupported. */
-.scroll-progress {
-  position: fixed;
-  inset: 0 0 auto 0;
-  z-index: 90;
-  height: 5px;
-  background: linear-gradient(90deg, var(--color-orange), #ffb473, var(--color-blue));
-  transform: scaleX(0);
-  transform-origin: left;
-  pointer-events: none;
-  border-radius: 0 5px 5px 0;
-}
-@supports (animation-timeline: scroll()) {
-  .scroll-progress {
-    animation: progress linear both;
-    animation-timeline: scroll(root);
-  }
-  @keyframes progress {
-    to {
-      transform: scaleX(1);
-    }
-  }
-}
-/* Heading words slide up as the heading scrolls into view. */
+/* Gentle parallax for editorial imagery (progressive enhancement). */
 @supports (animation-timeline: view()) {
-  .word-up {
-    animation: word-up linear both;
-    animation-timeline: view();
-    animation-range: entry calc(var(--i) * 4%) entry calc(55% + var(--i) * 4%);
-  }
-  @keyframes word-up {
-    from {
-      transform: translateY(108%) rotate(4deg);
-    }
-    to {
-      transform: none;
-    }
-  }
   .parallax {
     animation: parallax linear both;
     animation-timeline: view();
   }
   @keyframes parallax {
     from {
-      transform: scale(1.18) translateY(-5%);
+      transform: scale(1.12) translateY(-3%);
     }
     to {
-      transform: scale(1.18) translateY(5%);
+      transform: scale(1.12) translateY(3%);
     }
   }
 }

@@ -1,77 +1,80 @@
 import Link from "next/link";
-import { ArrowUpRight, Smartphone } from "lucide-react";
-import { Brand } from "./site-header";
+import { ArrowUpRight, Mail, MapPin, Phone, Smartphone } from "lucide-react";
+import { Brand } from "./brand";
 import { CONTACT } from "@/lib/contact";
 
-const columnTitle = "mt-[9px] mb-[19px] text-[15px] text-white";
+const columnTitle = "mb-5 text-xs font-semibold tracking-[0.18em] text-orange uppercase";
 const footerLink =
-  "relative mb-3 block w-fit text-[15px] leading-[1.6] text-[#b9c6dc] transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-orange after:transition-transform after:duration-300 after:ease-soft hover:text-white hover:after:scale-x-100";
-const footerText = "text-[15px] leading-[1.8] text-[#b9c6dc]";
+  "block w-fit py-1.5 text-[15px] leading-[1.5] text-white/75 transition-colors duration-200 hover:text-white";
 
 export function SiteFooter({ categories, shop, playUrl = null }) {
   const email = shop?.email || CONTACT.email;
+  const phone = shop?.phone || CONTACT.phone;
   return (
-    <footer className="mt-[72px] bg-navy pt-[54px] text-white">
-      <div className="container">
-        <div className="grid grid-cols-[1.5fr_0.8fr_1fr_1.2fr] gap-[42px] pb-12 max-[1050px]:gap-7 max-[760px]:grid-cols-2 max-[760px]:gap-x-[23px] max-[420px]:grid-cols-1">
-          <div className="max-[760px]:col-span-full">
-            <Link href="/" aria-label="DoorKart home">
-              <Brand footer />
-            </Link>
-            <p className="mt-[17px] mb-[22px] text-[15px] leading-[1.9] text-[#b9c6dc]">
-              For everyday needs.
-              <br />
-              And the little things that make your day.
-            </p>
-            <span className="inline-flex items-center gap-[9px] text-[15px] text-[#ffb473]">
-              Open the door to more. <ArrowUpRight size={17} />
-            </span>
-            {playUrl && (
-              <a
-                className="mt-1 flex w-fit items-center gap-2 rounded-xl border-[1.5px] border-[#ffffff44] px-3.5 py-2 text-white"
-                href={playUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Smartphone size={18} aria-hidden="true" /> Get it on Google Play
-              </a>
-            )}
-          </div>
-          <div>
-            <h3 className={columnTitle}>Explore</h3>
-            <Link className={footerLink} href="/shop">Shop all</Link>
-            <Link className={footerLink} href="/categories">Our categories</Link>
-            <Link className={footerLink} href="/shop?new=true">New arrivals</Link>
-            <Link className={footerLink} href="/cart">Your bag</Link>
-          </div>
-          <div>
-            <h3 className={columnTitle}>Find your favourites</h3>
-            {categories.slice(0, 6).map((c) => (
-              <Link className={footerLink} key={c.id} href={`/categories/${c.slug}`}>
-                {c.name}
-              </Link>
-            ))}
-          </div>
-          <div>
-            <h3 className={columnTitle}>Here to help</h3>
-            <Link className={footerLink} href="/orders">Track an order</Link>
-            <Link className={footerLink} href="/checkout">Cash on Delivery checkout</Link>
-            <Link className={footerLink} href="/contact">Contact us</Link>
-            <Link className={footerLink} href="/privacy-policy">Privacy Policy</Link>
-            <Link className={footerLink} href="/terms-and-conditions">Terms &amp; Conditions</Link>
-            <a className={footerLink} href={`mailto:${email}`}>{email}</a>
-            <a className={footerLink} href={`tel:+91${CONTACT.phone}`}>
-              +91 {shop?.phone || CONTACT.phone}
+    <footer className="mt-24 bg-deep text-white">
+      <div className="container grid grid-cols-[1.4fr_0.8fr_0.9fr_1.1fr] gap-12 pt-16 pb-12 max-[1050px]:grid-cols-2 max-[1050px]:gap-x-10 max-[560px]:grid-cols-1">
+        <div className="max-[1050px]:col-span-full">
+          <Link href="/" aria-label="Doorkart home" className="inline-block rounded-2xl bg-white p-3">
+            <Brand size={128} />
+          </Link>
+          <p className="display mt-6 max-w-sm text-[28px] leading-[1.15] text-white">
+            Little things.
+            <br />
+            <em className="text-orange">Beautifully found.</em>
+          </p>
+          <p className="mt-4 max-w-sm text-[15px] leading-[1.8] text-white/70">
+            Stationery, gifts, toys and everyday favourites, carefully chosen and brought to your door.
+          </p>
+          {playUrl && (
+            <a
+              className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2.5 text-sm font-medium text-white hover:bg-white hover:text-navy"
+              href={playUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Smartphone size={17} aria-hidden="true" /> Get it on Google Play
             </a>
-            <p className={footerText}>{shop?.address || CONTACT.address}</p>
-            {shop?.hours && <p className={footerText}>{shop.hours}</p>}
-          </div>
+          )}
         </div>
-        <div className="flex justify-between gap-5 border-t border-[#ffffff22] py-[22px] text-sm text-[#b9c6dc] max-[760px]:leading-[1.7] max-[400px]:flex-col max-[400px]:gap-[7px]">
-          <span>© 2026 DoorKart. All rights reserved.</span>
-          <span>
-            A little closer to the things you love. <span className="text-orange">✳</span>
-          </span>
+        <nav aria-label="Shop">
+          <h2 className={columnTitle}>Shop</h2>
+          <Link className={footerLink} href="/shop">All products</Link>
+          <Link className={footerLink} href="/shop?new=true">New arrivals</Link>
+          {categories.slice(0, 6).map((c) => (
+            <Link className={footerLink} key={c.id} href={`/categories/${c.slug}`}>
+              {c.name}
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label="Help">
+          <h2 className={columnTitle}>Help</h2>
+          <Link className={footerLink} href="/orders">Track an order</Link>
+          <Link className={footerLink} href="/cart">Your bag</Link>
+          <Link className={footerLink} href="/contact">Contact us</Link>
+          <Link className={footerLink} href="/privacy-policy">Privacy policy</Link>
+          <Link className={footerLink} href="/terms-and-conditions">Terms &amp; conditions</Link>
+        </nav>
+        <div>
+          <h2 className={columnTitle}>Say hello</h2>
+          <a className={`${footerLink} flex items-center gap-2.5`} href={`mailto:${email}`}>
+            <Mail size={16} className="flex-none text-orange" aria-hidden="true" /> {email}
+          </a>
+          <a className={`${footerLink} flex items-center gap-2.5`} href={`tel:+91${phone}`}>
+            <Phone size={16} className="flex-none text-orange" aria-hidden="true" /> +91 {phone}
+          </a>
+          <p className="flex items-start gap-2.5 py-1.5 text-[15px] leading-[1.6] text-white/75">
+            <MapPin size={16} className="mt-1 flex-none text-orange" aria-hidden="true" /> {shop?.address || CONTACT.address}
+          </p>
+          {shop?.hours && <p className="py-1.5 text-[15px] leading-[1.6] text-white/75">{shop.hours}</p>}
+          <p className="mt-4 inline-flex items-center gap-2 text-sm text-white/75">
+            Cash on Delivery available <ArrowUpRight size={15} className="text-orange" aria-hidden="true" />
+          </p>
+        </div>
+      </div>
+      <div className="border-t border-white/12">
+        <div className="container flex justify-between gap-4 py-6 text-[13px] text-white/60 max-[560px]:flex-col">
+          <span>© 2026 Doorkart. All rights reserved.</span>
+          <span>Everyday finds, thoughtfully chosen.</span>
         </div>
       </div>
     </footer>

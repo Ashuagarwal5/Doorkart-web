@@ -1,18 +1,32 @@
 "use client";
 import { motion, useReducedMotion } from "motion/react";
-export function Reveal({ children, className = "", delay = 0 }) {
+
+// Fade-and-rise on scroll into view (once). Respects prefers-reduced-motion.
+export function Reveal({ children, className = "", delay = 0, y = 24, as = "div" }) {
+  const reduce = useReducedMotion();
+  const Tag = motion[as] || motion.div;
+  return (
+    <Tag
+      className={className}
+      initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: reduce ? 0 : 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+// Plays on mount (for above-the-fold content such as the hero).
+export function Enter({ children, className = "", delay = 0, y = 28, scale = 1, fade = true }) {
   const reduce = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{
-        duration: reduce ? 0 : 0.55,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+      initial={{ opacity: reduce || !fade ? 1 : 0, y: reduce ? 0 : y, scale: reduce ? 1 : scale }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: reduce ? 0 : 0.9, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Banknote, Check, LockKeyhole, MapPin } from "lucide-react";
 import { useCart } from "./store-provider";
-import { money } from "@/lib/format";
+import { money, productImage } from "@/lib/format";
+import { StoreImage } from "./product-card";
 import { ClientError, storeRequest } from "@/lib/client-api";
 import { PENDING_KEY, readPending, saveOrder } from "@/lib/order-storage";
 import {
@@ -203,9 +204,9 @@ export function Checkout({ demo }) {
   return (
     <>
       <div className={pageHeading}>
-        <span className={eyebrow}>JUST A FEW MORE LITTLE DETAILS</span>
+        <span className={eyebrow}>Checkout</span>
         <h1 className={pageTitle}>
-          Make it <em className={serif}>yours.</em>
+          Almost <em className="text-blue">yours.</em>
         </h1>
         <p className={pageLead}>Guest checkout. Cash on Delivery. No account needed.</p>
       </div>
@@ -295,15 +296,15 @@ export function Checkout({ demo }) {
                 />
               </label>
             </div>
-            <div className="mt-7 mb-[19px] flex items-center gap-[13px] rounded-[7px] border border-[#c7d6ed] bg-[#edf2fb] p-[19px]">
+            <div className="mt-8 mb-5 flex items-center gap-4 rounded-2xl border border-blue/25 bg-mist p-5 text-navy">
               <Banknote size={25} />
               <div className="flex-1">
-                <strong className="text-sm">Cash on Delivery</strong>
+                <strong className="text-[15px]">Cash on Delivery</strong>
                 <p className="mt-[5px] text-sm leading-[1.7] text-muted">
                   Pay when your order arrives. No online payment.
                 </p>
               </div>
-              <Check size={19} />
+              <Check size={20} className="text-blue" />
             </div>
             <label className="mb-6 flex items-start gap-[11px] text-sm leading-[1.9] text-muted [&_a]:text-blue [&_a]:underline [&>input]:mt-1 [&>input]:flex-none">
               <input type="checkbox" required />
@@ -342,13 +343,17 @@ export function Checkout({ demo }) {
         </form>
 
         <aside className={`${summaryBox} max-[760px]:row-start-1`}>
-          <h2 className={summaryTitle}>Your good finds</h2>
+          <h2 className={summaryTitle}>Order summary</h2>
           {lines.map((l) => (
-            <div className={summaryRow} key={l.product.id}>
-              <span>
-                {l.product.name} <small>× {l.quantity}</small>
+            <div className="flex items-center gap-3 border-b border-line py-3 first:pt-0" key={l.product.id}>
+              <span className="relative size-14 flex-none overflow-hidden rounded-xl bg-soft">
+                <StoreImage className="object-cover" src={productImage(l.product)} alt="" sizes="56px" />
               </span>
-              <strong>{money(l.product.sellingPricePaise * l.quantity)}</strong>
+              <span className="min-w-0 flex-1 text-sm leading-snug text-navy">
+                <span className="line-clamp-2 font-medium">{l.product.name}</span>
+                <small className="text-muted">Qty {l.quantity}</small>
+              </span>
+              <strong className="flex-none text-sm text-navy">{money(l.product.sellingPricePaise * l.quantity)}</strong>
             </div>
           ))}
           <div className={summaryRow}>

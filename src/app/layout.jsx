@@ -1,12 +1,22 @@
 import { Suspense } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import { StoreProvider } from "@/components/store-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getCatalog } from "@/lib/store-api";
 import { playStoreUrl } from "@/lib/site-config";
 import { Splash } from "@/components/splash";
+import { CartDrawer } from "@/components/cart-drawer";
+import { productImage } from "@/lib/format";
 import "./globals.css";
+
+const instrument = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
+  display: "swap",
+});
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -14,10 +24,12 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+export const viewport = { themeColor: "#05285f" };
+
 export const metadata = {
   title: {
-    default: "DoorKart — Open the door to more.",
-    template: "%s | DoorKart",
+    default: "Doorkart — Little Things. Beautifully Found.",
+    template: "%s | Doorkart",
   },
   description:
     "Discover stationery, gifts, toys, sports, decoration and more at DoorKart. Thoughtful finds for your everyday.",
@@ -27,27 +39,34 @@ export const metadata = {
     shortcut: "/assets/favicon-64.png",
     apple: "/assets/favicon-64.png",
   },
+  alternates: { canonical: "./" },
   openGraph: {
-    siteName: "DoorKart",
+    siteName: "Doorkart",
     type: "website",
     images: ["/assets/doorkart-logo.png"],
   },
 };
 
 async function StoreShell({ children }) {
-  const { categories, shop } = await getCatalog();
+  const { categories, shop, products } = await getCatalog();
+  const menuProducts = products
+    .filter((p) => p.images.some((i) => i.mediaType !== "VIDEO"))
+    .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured))
+    .slice(0, 3)
+    .map((p) => ({ id: p.id, name: p.name, slug: p.slug, image: productImage(p), categoryName: p.category.name }));
   return (
     <>
-      <SiteHeader />
+      <SiteHeader categories={categories} menuProducts={menuProducts} hasNew={products.some((p) => p.isNew)} />
       <main id="main">{children}</main>
       <SiteFooter categories={categories} shop={shop} playUrl={playStoreUrl()} />
+      <CartDrawer />
     </>
   );
 }
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={jakarta.variable}>
+    <html lang="en" className={`${jakarta.variable} ${instrument.variable}`}>
       <head>
         <script
           defer
@@ -56,6 +75,18 @@ export default function RootLayout({ children }) {
         ></script>
       </head>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "Doorkart",
+              url: process.env.SITE_URL || "http://localhost:3000",
+              logo: `${process.env.SITE_URL || "http://localhost:3000"}/assets/doorkart-logo.png`,
+            }).replace(/</g, "\u003c"),
+          }}
+        />
         <StoreProvider>
           <Suspense fallback={<Splash />}>
             <StoreShell>{children}</StoreShell>

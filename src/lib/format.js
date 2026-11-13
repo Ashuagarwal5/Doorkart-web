@@ -7,3 +7,10 @@ export const money = (paise) =>
 export const productImage = (product) =>
   product.images.find((image) => image.mediaType !== "VIDEO")?.url ||
   "/assets/product-placeholder.svg";
+export const discountPercent = (product) =>
+  product.mrpPaise > product.sellingPricePaise
+    ? Math.round((1 - product.sellingPricePaise / product.mrpPaise) * 100)
+    : 0;
+// A second still image (used for hover on product cards), when the product has one.
+export const secondImage = (product) =>
+  product.images.filter((image) => image.mediaType !== "VIDEO")[1]?.url || null;

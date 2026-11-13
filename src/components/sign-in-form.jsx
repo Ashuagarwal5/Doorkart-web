@@ -5,10 +5,10 @@ import { ArrowRight, Eye, EyeOff, Lock, UserRound } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
 import { pillPrimary } from "@/lib/ui";
 
-const field = "mb-2 block text-sm font-bold";
+const field = "mb-2 block text-sm font-semibold text-navy";
 const fieldBox =
-  "flex items-center gap-2.5 rounded-2xl border-[1.5px] border-[#d5dce7] bg-paper px-3.5 transition duration-200 focus-within:border-orange focus-within:bg-white focus-within:shadow-[0_0_0_4px_#ff6b1a22] [&>svg]:flex-none [&>svg]:text-[#8b97ab]";
-const fieldInput = "h-[52px] min-w-0 flex-1 bg-transparent text-base outline-0";
+  "flex items-center gap-2.5 rounded-xl border border-navy/20 bg-white px-4 transition duration-200 focus-within:border-blue focus-within:outline-2 focus-within:outline-blue/30 [&>svg]:flex-none [&>svg]:text-muted";
+const fieldInput = "h-12 min-w-0 flex-1 bg-transparent text-base outline-none";
 
 export function SignInForm() {
   const [show, setShow] = useState(false);
@@ -73,11 +73,11 @@ export function SignInForm() {
         </div>
       </label>
       <label className="flex items-center gap-2.5 text-[15px] text-sub">
-        <input className="size-[18px] accent-orange" type="checkbox" name="remember" /> Keep me
+        <input className="size-[18px] accent-navy" type="checkbox" name="remember" /> Keep me
         signed in on this device
       </label>
       {error && (
-        <p className="rounded-[14px] bg-orange-soft px-3.5 py-3 text-[15px] text-[#a33d00]" role="alert">
+        <p className="rounded-xl bg-[#fff3ef] px-4 py-3 text-[15px] text-[#8f2f21]" role="alert">
           {error}
         </p>
       )}
@@ -85,8 +85,8 @@ export function SignInForm() {
         {busy ? "Signing in…" : "Sign in"} <ArrowRight size={18} />
       </button>
       <p className="text-center text-[15px] text-sub [&_a]:font-bold [&_a]:text-blue">
-        Just browsing? <Link href="/shop">Continue shopping</Link> or{" "}
-        <Link href="/checkout">check out as a guest</Link>.
+        Just browsing? <Link href="/shop" className="underline underline-offset-4">Continue shopping</Link> or{" "}
+        <Link href="/checkout" className="underline underline-offset-4">check out as a guest</Link>.
       </p>
     </form>
   );
