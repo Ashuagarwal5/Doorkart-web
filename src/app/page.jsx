@@ -3,15 +3,9 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Banknote,
-  HeartHandshake,
-  Phone,
-  Sparkles,
-  Store,
 } from "lucide-react";
 import { getCatalog } from "@/lib/store-api";
 import { productImage } from "@/lib/format";
-import { CONTACT } from "@/lib/contact";
 import { button } from "@/lib/ui";
 import { Enter } from "@/components/motion";
 import { ProductCard, StoreImage } from "@/components/product-card";
@@ -25,13 +19,6 @@ export const metadata = {
     "Thoughtful gifts, creative stationery, toys and everyday favourites in one place. Cash on Delivery available.",
   alternates: { canonical: "/" },
 };
-
-const PERKS = [
-  { Icon: Sparkles, text: "Curated everyday finds" },
-  { Icon: Store, text: "Easy online shopping" },
-  { Icon: Banknote, text: "Cash on Delivery" },
-  { Icon: HeartHandshake, text: "Helpful support" },
-];
 
 // Show only complete rows of a 5 / 4 / 3 / 2 column grid (1280+, 1051-1279, 761-1050, up to 760).
 const fit = (i) =>
@@ -84,8 +71,7 @@ function categoryImage(category, products) {
 }
 
 export default async function Home() {
-  const { products, categories, demo, error, shop } = await getCatalog();
-  const phone = shop?.phone || CONTACT.phone;
+  const { products, categories, demo, error } = await getCatalog();
 
   // Merchandising: every product appears in at most one product section.
   const used = new Set();
@@ -419,39 +405,6 @@ export default async function Home() {
           </section>
         );
       })}
-
-      {/* Condensed benefits + help */}
-      <section
-        className="mt-11 bg-navy text-white max-[760px]:mt-8"
-        aria-label="Why shop with Doorkart"
-      >
-        <div className="container flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4 text-sm">
-          <ul className="flex flex-wrap items-center gap-x-7 gap-y-2">
-            {PERKS.map(({ Icon, text }) => (
-              <li key={text} className="flex items-center gap-2 font-medium">
-                <Icon
-                  size={17}
-                  strokeWidth={1.6}
-                  className="text-orange"
-                  aria-hidden="true"
-                />{" "}
-                {text}
-              </li>
-            ))}
-          </ul>
-          <p className="flex items-center gap-4 text-white/80">
-            <a
-              href={`tel:+91${phone}`}
-              className="inline-flex items-center gap-1.5 font-medium text-white hover:text-orange"
-            >
-              <Phone size={15} /> +91 {phone}
-            </a>
-            <Link href="/faq" className="underline-offset-4 hover:underline">
-              FAQs
-            </Link>
-          </p>
-        </div>
-      </section>
     </>
   );
 }
