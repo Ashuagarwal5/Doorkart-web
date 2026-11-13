@@ -31,7 +31,7 @@ const fit = (i) =>
         : "hidden";
 const grid5 =
   "grid grid-cols-5 gap-4 max-[1280px]:grid-cols-4 max-[1050px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3";
-const section = "mt-11 max-[760px]:mt-8";
+const section = "mt-16 max-[760px]:mt-10";
 
 // Product-focused section heading (modern sans).
 function Head({ id, title, sub, href, link }) {
@@ -61,6 +61,43 @@ function Head({ id, title, sub, href, link }) {
     </div>
   );
 }
+
+// Fills the rest of a product row when there are only a few products, instead of leaving blank columns.
+function DiscoveryTile({ image, className, count, categoryCount }) {
+  return (
+    <Link
+      href="/shop"
+      className={`group relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden rounded-xl bg-navy p-6 text-white max-[1050px]:min-h-[220px] max-[760px]:min-h-[260px] max-[760px]:p-4 ${className}`}
+    >
+      {image && (
+        <StoreImage
+          className="-z-10 object-cover opacity-80 transition-transform duration-700 ease-soft group-hover:scale-[1.05]"
+          src={image}
+          alt=""
+          sizes="(max-width: 760px) 50vw, 40vw"
+        />
+      )}
+      <span className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#05285f26_0%,#05285fe6_72%)]" aria-hidden="true" />
+      <span className="text-[11px] font-semibold tracking-[0.14em] text-orange uppercase">The full collection</span>
+      <span className="display mt-1 text-xl leading-tight min-[1281px]:text-2xl">Find something for every moment</span>
+      <span className="mt-1.5 line-clamp-2 text-sm text-white/85">
+        {count
+          ? `${count} products across ${categoryCount} ${categoryCount === 1 ? "category" : "categories"}, ready to browse.`
+          : "Stationery, gifts, toys and everyday favourites."}
+      </span>
+      <span className="mt-4 inline-flex h-11 w-fit items-center gap-2 rounded-full bg-orange px-5 text-sm font-semibold text-navy transition-colors group-hover:bg-[#ff9a26]">
+        Explore All Products <ArrowRight size={16} />
+      </span>
+    </Link>
+  );
+}
+
+// Column spans for the discovery tile so a row of 1-3 products is always filled (5 / 4 / 3 / 2 columns).
+const TILE_SPAN = {
+  1: "col-span-4 max-[1280px]:col-span-3 max-[1050px]:col-span-2 max-[760px]:col-span-1",
+  2: "col-span-3 max-[1280px]:col-span-2 max-[1050px]:col-span-1 max-[760px]:col-span-2",
+  3: "col-span-2 max-[1280px]:col-span-1 max-[1050px]:col-span-3 max-[760px]:col-span-1",
+};
 
 function categoryImage(category, products) {
   if (category.imageUrl) return category.imageUrl;
@@ -100,6 +137,9 @@ export default async function Home() {
     .slice(0, 3)
     .map((x) => ({ ...x, items: take(x.items, 4) }));
 
+  // Discovery tile image: prefer a product not shown in the sections above, else a category photo.
+  const arrivalImages = new Set(arrivals.map((p) => productImage(p)));
+  const spare = products.find((p) => !used.has(p.id) && p.images.length);
   const complete = products.length < 50; // the home catalogue fetch is capped, so counts are only shown when complete
   const tiles = categories
     .map((c) => ({
@@ -110,6 +150,11 @@ export default async function Home() {
     .filter((c) => c.image);
   const shownTiles = tiles.slice(0, 7);
   const chips = categories.slice(0, 4);
+  const tileImage =
+    (spare && productImage(spare)) ||
+    tiles.find((t) => !arrivalImages.has(t.image))?.image ||
+    tiles[0]?.image ||
+    null;
 
   return (
     <>
@@ -118,7 +163,7 @@ export default async function Home() {
         className="bg-[linear-gradient(180deg,#fff,#edf4fc)]"
         aria-labelledby="hero-title"
       >
-        <div className="container grid min-h-[min(430px,60svh)] grid-cols-[1fr_1.1fr] items-center gap-12 py-8 max-[860px]:min-h-0 max-[860px]:grid-cols-1 max-[860px]:gap-6 max-[860px]:py-5">
+        <div className="container grid min-h-[min(480px,64svh)] grid-cols-[1fr_1.1fr] items-center gap-12 py-10 max-[860px]:min-h-0 max-[860px]:grid-cols-1 max-[860px]:gap-6 max-[860px]:py-5">
           <div className="max-[860px]:order-2">
             <Enter>
               <span
@@ -127,15 +172,15 @@ export default async function Home() {
               />
               <h1
                 id="hero-title"
-                className="editorial text-[clamp(2rem,3.7vw,3.125rem)] text-navy"
+                className="editorial text-[clamp(2.125rem,3.9vw,3.375rem)] text-navy"
               >
                 Discover Little Things That Make Life Better.
               </h1>
-              <p className="mt-3 max-w-md text-[15px] leading-[1.65] text-sub">
+              <p className="mt-4 max-w-md text-base leading-[1.65] text-sub">
                 Thoughtful gifts, creative essentials, and everyday favourites —
                 all in one place.
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link href="/shop" className={button}>
                   Shop Now <ArrowRight size={16} />
                 </Link>
@@ -219,7 +264,7 @@ export default async function Home() {
               >
                 <Link
                   href={`/categories/${c.slug}`}
-                  className="group relative block aspect-[5/4] overflow-hidden rounded-xl bg-navy"
+                  className="group relative block aspect-[4/3] overflow-hidden rounded-xl bg-navy min-[761px]:aspect-[16/10]"
                 >
                   <StoreImage
                     className="object-cover opacity-95 transition-transform duration-700 ease-soft group-hover:scale-[1.06]"
@@ -256,7 +301,7 @@ export default async function Home() {
               <li className="w-[44%] min-w-[150px] flex-none snap-start min-[761px]:w-auto">
                 <Link
                   href="/categories"
-                  className="flex aspect-[5/4] flex-col items-center justify-center gap-1 rounded-xl border border-navy/20 bg-white text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white"
+                  className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl border min-[761px]:aspect-[16/10] border-navy/20 bg-white text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white"
                 >
                   All {categories.length} categories <ArrowRight size={16} />
                 </Link>
@@ -297,25 +342,25 @@ export default async function Home() {
             className="-z-10 object-cover object-[78%_55%]"
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#fbf3eaf2_0%,#fbf3eac4_40%,transparent_70%)] max-[760px]:bg-[linear-gradient(90deg,#fbf3eaf5,#fbf3eadd)]" />
-          <div className="flex min-h-[160px] max-w-md flex-col items-start justify-center px-8 py-6 max-[760px]:px-5">
+          <div className="flex min-h-[230px] max-w-lg flex-col items-start justify-center px-10 py-8 max-[760px]:min-h-[200px] max-[760px]:px-5 max-[760px]:py-6">
             <h2
               id="promo-title"
-              className="editorial text-[clamp(1.5rem,2.5vw,2.125rem)] text-navy"
+              className="editorial text-[clamp(1.75rem,3vw,2.5rem)] text-navy"
             >
               Make every day a little more special
             </h2>
-            <p className="mt-1.5 text-sm text-sub">
+            <p className="mt-2 text-base text-sub">
               Finds for gifting, creating and everyday living.
             </p>
-            <Link href="/shop" className={`${button} mt-4`}>
+            <Link href="/shop" className={`${button} mt-5`}>
               Shop the Collection <ArrowRight size={16} />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* New arrivals (only what is not already shown above) */}
-      {arrivals.length >= 2 && (
+      {/* New arrivals: layout adapts to how many unseen products there are */}
+      {arrivals.length >= 1 && (
         <section className={`container ${section}`} aria-labelledby="new-title">
           <Head
             id="new-title"
@@ -331,20 +376,35 @@ export default async function Home() {
                   key={p.id}
                   className="w-[calc((100%-64px)/5)] min-w-[170px] flex-none snap-start max-[560px]:w-[46%] max-[560px]:min-w-0"
                 >
-                  <ProductCard
-                    product={p}
-                    sizes="(max-width: 560px) 46vw, 240px"
-                  />
+                  <ProductCard product={p} sizes="(max-width: 560px) 46vw, 240px" />
                 </div>
               ))}
             </Carousel>
-          ) : (
+          ) : arrivals.length === 5 ? (
             <div className={grid5}>
               {arrivals.map((p, i) => (
                 <div key={p.id} className={fit(i)}>
                   <ProductCard product={p} />
                 </div>
               ))}
+            </div>
+          ) : arrivals.length === 4 ? (
+            <div className="grid grid-cols-4 gap-4 max-[1050px]:grid-cols-2 max-[760px]:gap-3">
+              {arrivals.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          ) : (
+            <div className={grid5}>
+              {arrivals.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+              <DiscoveryTile
+                image={tileImage}
+                className={TILE_SPAN[arrivals.length]}
+                count={complete ? products.length : 0}
+                categoryCount={categories.length}
+              />
             </div>
           )}
         </section>

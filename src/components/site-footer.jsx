@@ -11,7 +11,7 @@ export function SiteFooter({ categories, shop, playUrl = null }) {
   const email = shop?.email || CONTACT.email;
   const phone = shop?.phone || CONTACT.phone;
   return (
-    <footer className="mt-14 bg-deep text-white">
+    <footer className="mt-16 bg-deep text-white">
       <div className="container grid grid-cols-[1.4fr_0.8fr_0.9fr_1.1fr] gap-8 pt-9 pb-7 max-[1050px]:grid-cols-2 max-[1050px]:gap-x-8 max-[560px]:grid-cols-1">
         <div className="max-[1050px]:col-span-full">
           <Link href="/" aria-label="Doorkart home" className="inline-block rounded-xl bg-white p-2">
