@@ -296,7 +296,7 @@ export function CatalogBrowser({ catalog, category }) {
               transition={{ type: "tween", duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="flex items-center justify-between px-6 pt-5 pb-3">
-                <h2 className="display text-3xl text-navy">{sheet === "filter" ? "Filters" : "Sort by"}</h2>
+                <h2 className="display text-xl text-navy">{sheet === "filter" ? "Filters" : "Sort by"}</h2>
                 <button data-autofocus className="grid size-11 place-items-center rounded-full hover:bg-mist" aria-label="Close" onClick={() => setSheet(null)}>
                   <X size={22} />
                 </button>

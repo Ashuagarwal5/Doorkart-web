@@ -41,7 +41,7 @@ export default async function ProductPage({ params }) {
     return (
       <div className={`${pageSection} flex flex-col items-start gap-5`}>
         <span className={eyebrow}>Product unavailable</span>
-        <h1 className="display text-5xl text-navy">We couldn’t open this find.</h1>
+        <h1 className="display text-3xl text-navy">We couldn’t open this find.</h1>
         <p role="alert" className="text-sub">{error}</p>
         <Link href="/shop" className={button}>Back to the shop</Link>
       </div>

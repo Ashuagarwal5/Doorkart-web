@@ -46,6 +46,7 @@ export function SiteFooter({ categories, shop, playUrl = null }) {
           <Link className={footerLink} href="/orders">Track an order</Link>
           <Link className={footerLink} href="/cart">Your bag</Link>
           <Link className={footerLink} href="/contact">Contact us</Link>
+          <Link className={footerLink} href="/faq">FAQs</Link>
           <Link className={footerLink} href="/privacy-policy">Privacy policy</Link>
           <Link className={footerLink} href="/terms-and-conditions">Terms &amp; conditions</Link>
         </nav>

@@ -70,7 +70,7 @@ export function CartDrawer() {
             transition={{ type: "tween", duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           >
             <header className="flex items-center justify-between border-b border-line px-6 py-5">
-              <h2 className="display text-3xl text-navy">
+              <h2 className="display text-xl text-navy">
                 Your bag
                 {lines.length > 0 && (
                   <span className="ml-2 font-sans text-sm font-medium text-muted">
@@ -92,7 +92,7 @@ export function CartDrawer() {
             {lines.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
                 <ShoppingBag size={44} strokeWidth={1.2} className="text-blue/60" />
-                <p className="display text-3xl text-navy">Your bag is empty.</p>
+                <p className="display text-xl text-navy">Your bag is empty.</p>
                 <p className="text-sm leading-[1.7] text-sub">Let’s find something worth bringing home.</p>
                 <Link href="/shop" onClick={closeCart} className={button}>
                   Explore the collection <ArrowRight size={17} />

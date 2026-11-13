@@ -89,12 +89,20 @@ html {
   }
 }
 
-/* Display type: large editorial serif, tight tracking. */
+/* Headings for product-focused content: modern sans, bold, tight tracking. */
 @utility display {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
+}
+
+/* Editorial serif, reserved for a few promotional headlines (hero, banner, about). */
+@utility editorial {
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 1.04;
+  letter-spacing: -0.012em;
+  line-height: 1.08;
 }
 
 @keyframes shimmer {
@@ -149,3 +157,4 @@ html {
     transition: none !important;
   }
 }
+

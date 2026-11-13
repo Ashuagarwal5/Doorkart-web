@@ -189,7 +189,7 @@ function SearchOverlay({ open, onClose, categories }) {
                 {showing.status === "done" && showing.items.length === 0 && matchedCategories.length === 0 && (
                   <div className="flex flex-col items-center gap-2 py-8 text-center">
                     <SearchX size={32} className="text-blue/60" />
-                    <p className="display text-2xl text-navy">Nothing found for “{q}”.</p>
+                    <p className="display text-xl text-navy">Nothing found for “{q}”.</p>
                     <p className="text-sm text-sub">Try a different word, or browse a category above.</p>
                   </div>
                 )}

@@ -11,7 +11,7 @@ export default function SignIn() {
         <span className="w-fit rounded-2xl bg-white p-2.5">
           <Brand size={104} />
         </span>
-        <p className="display text-[clamp(2rem,3.4vw,3rem)]">
+        <p className="editorial text-[clamp(1.75rem,3vw,2.5rem)]">
           Welcome back to <em className="text-orange">Doorkart.</em>
         </p>
         <ul className="grid gap-3.5 text-white/80 max-[860px]:hidden [&_li]:flex [&_li]:items-center [&_li]:gap-3 [&_svg]:text-orange">
@@ -21,7 +21,7 @@ export default function SignIn() {
         </ul>
       </aside>
       <section className="self-center px-[52px] py-14 max-[860px]:px-6 max-[860px]:py-9" aria-labelledby="si-title">
-        <h1 id="si-title" className="display mb-2 text-5xl text-navy">Sign in</h1>
+        <h1 id="si-title" className="display mb-2 text-3xl text-navy">Sign in</h1>
         <p className="mb-7 text-sub">Enter your details to continue.</p>
         <SignInForm />
       </section>
