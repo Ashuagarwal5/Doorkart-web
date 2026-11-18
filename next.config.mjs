@@ -23,6 +23,7 @@ const nextConfig = {
   env: { NEXT_PUBLIC_REMOTE_IMAGES_OPTIMIZED: apiHost ? "1" : "" },
   experimental: {
     agentFeedback: true,
+    agentUpgrade: "security",
   },
   output: "standalone",
   cacheComponents: true,
