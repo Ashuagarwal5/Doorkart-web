@@ -129,3 +129,28 @@ test("sign-in redirects only to same-site paths", () => {
   assert.equal(safeNext("/api/auth/logout"), "/account");
   assert.equal(safeNext(null), "/account");
 });
+
+// ---- Step 4: order and return wording ----
+const os = await import("../src/lib/order-status.ts");
+
+test("orders can be cancelled only while placed and unpaid", () => {
+  assert.equal(os.canCancel("PLACED", "PENDING"), true);
+  assert.equal(os.canCancel("CONFIRMED", "PENDING"), false);
+  assert.equal(os.canCancel("PLACED", "COLLECTED"), false);
+});
+
+test("order progress steps and labels", () => {
+  assert.equal(os.stepIndex("PLACED"), 0);
+  assert.equal(os.stepIndex("DELIVERED"), 4);
+  assert.equal(os.stepIndex("CANCELLED"), -1);
+  assert.equal(os.orderLabel("OUT_FOR_DELIVERY"), "Out for delivery");
+  assert.equal(os.orderLabel("SOMETHING_NEW"), "something new");
+  assert.equal(os.paymentLabel("PENDING"), "To pay on delivery");
+});
+
+test("return wording covers every backend reason and state", () => {
+  assert.deepEqual(os.RETURN_REASONS.map((r) => r.value), ["DAMAGED", "WRONG_ITEM", "NOT_AS_DESCRIBED", "NO_LONGER_NEEDED", "OTHER"]);
+  for (const s of ["REQUESTED", "APPROVED", "REJECTED", "COMPLETED", "WITHDRAWN"]) assert.notEqual(os.returnLabel(s), s.toLowerCase());
+  assert.equal(os.formatDay("2026-12-24"), "24 Dec 2026");
+  assert.equal(os.formatDay("bad"), "");
+});

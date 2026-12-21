@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Lock, MapPin, Pencil, Plus, Wallet } from "lucide-react";
@@ -11,7 +11,7 @@ import { AddressForm, AddressText, areaTerms, areasForPin, useAreas } from "./ad
 import { ApiError, api, useSession } from "./session";
 import { money } from "@/lib/format";
 import { estimate, minimumShortfalls, type CartLine } from "@/lib/cart";
-import type { AddressInput, PublicOrder, SavedAddress } from "@/lib/account-types";
+import type { AddressInput, CheckoutQuote, PublicOrder, SavedAddress } from "@/lib/account-types";
 
 // One request id per attempted order, kept until it succeeds or the order changes. Retrying after a network
 // failure sends the same id, so the backend returns the same order instead of creating a second one.
@@ -55,6 +55,7 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   const [editing, setEditing] = useState<SavedAddress | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retry?: boolean } | null>(null);
+  const [quoteNonce, setQuoteNonce] = useState(0);
 
   // Usable addresses first: those whose PIN has a delivery area the shop can take orders for.
   const usable = (a: SavedAddress) => areasForPin(areas, a.pincode).length > 0;
@@ -63,15 +64,24 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   const matches = address ? areasForPin(areas, address.pincode) : [];
   const area = matches.find((a) => a.id === address?.deliveryAreaId) || matches[0] || null;
 
-  const totals = estimate(lines, area);
+  // The server's exact total (per-item delivery charges included) is what the customer sees and confirms.
+  // The local estimate is only shown while the quote is loading.
+  const estimateTotals = estimate(lines, area);
+  const quoteKey = area && checkStatus === "done" ? JSON.stringify([quoteNonce, area.id, address?.pincode, lines.map((l) => [l.product.id, l.variant?.id || null, l.quantity])]) : "";
+  const quote = useQuote(quoteKey, area?.id, address?.pincode, lines);
+  const q = quote.key === quoteKey ? quote : null;
+  const totals = q?.data
+    ? { subtotalPaise: q.data.subtotalPaise, deliveryChargePaise: q.data.deliveryChargePaise, totalPaise: q.data.grandTotalPaise, minimumShortPaise: q.data.minimumOrderShortfallPaise }
+    : estimateTotals;
   const short = minimumShortfalls(lines);
   const gone = Object.values(changes).includes("gone");
   const blockers = [
     gone && "Remove items that are no longer available.",
     ...short.map((s) => `${s.name}: the minimum order is ${s.minimum}, you have ${s.pieces}.`),
-    totals.minimumShortPaise > 0 && area && `${area.name} has a minimum order of ${money(area.minimumOrderPaise || 0)}. Add ${money(totals.minimumShortPaise)} more.`,
+    totals.minimumShortPaise > 0 && area && `${area.name} has a minimum order of ${money(q?.data?.minimumOrderPaise ?? area.minimumOrderPaise ?? 0)}. Add ${money(totals.minimumShortPaise)} more.`,
+    q?.error,
   ].filter(Boolean) as string[];
-  const canPlace = !!address && !!area && !blockers.length && checkStatus === "done" && totals.totalPaise !== null && !busy && !demo;
+  const canPlace = !!address && !!area && !blockers.length && checkStatus === "done" && !!q?.data && !busy && !demo;
 
   const fingerprint = useMemo(
     () => JSON.stringify([lines.map((l) => [l.key, l.quantity]), address?.id, area?.id, totals.totalPaise]),
@@ -89,7 +99,7 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   }
 
   async function placeOrder() {
-    if (!address || !area || totals.totalPaise === null) return;
+    if (!address || !area || !q?.data) return;
     setBusy(true);
     setError(null);
     const body = {
@@ -105,7 +115,7 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
       deliveryAreaId: area.id,
       items: lines.map((l) => ({ productId: l.product.id, ...(l.variant ? { variantId: l.variant.id } : {}), quantity: l.quantity })),
       paymentMethod: "COD",
-      expectedTotalPaise: totals.totalPaise,
+      expectedTotalPaise: q.data.grandTotalPaise,
     };
     try {
       const order = await api<PublicOrder>("/api/checkout/order", "POST", body, AbortSignal.timeout(45000));
@@ -132,6 +142,7 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
       } else {
         // The backend refused the order (nothing was created): a fresh id next time.
         forgetRequest();
+        setQuoteNonce((n) => n + 1);
         if (e.code === "PRICE_CHANGED" || e.code === "OUT_OF_STOCK" || e.code === "PRODUCT_UNAVAILABLE" || e.code === "PRODUCT_NOT_FOUND" || e.code === "BELOW_MINIMUM_QUANTITY") await check();
         setError({ message: e.code === "PRICE_CHANGED" ? "Prices or the delivery charge changed. We updated your bag: check the new total and place the order again." : e.message });
       }
@@ -296,9 +307,15 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
             <dd className="font-heading font-extrabold text-navy">{totals.totalPaise === null ? "—" : money(totals.totalPaise)}</dd>
           </div>
         </dl>
-        {area?.freeDeliveryThresholdPaise && totals.deliveryChargePaise ? (
-          <p className="mt-2 text-xs text-text-muted">Add {money(area.freeDeliveryThresholdPaise - totals.subtotalPaise)} more for free delivery to {area.name}.</p>
+        {area && !q?.data && !q?.error && <p className="mt-2 text-xs text-text-muted">Getting the exact total from the shop…</p>}
+        {q?.data?.delivery.amountToFreeDeliveryPaise ? (
+          <p className="mt-2 text-xs text-text-muted">Add {money(q.data.delivery.amountToFreeDeliveryPaise)} more for free delivery to {area?.name}.</p>
         ) : null}
+        {q?.data && q.data.delivery.customItems.length > 0 && (
+          <p className="mt-2 text-xs text-text-muted">
+            Includes a separate delivery charge for {q.data.delivery.customItems.map((i) => `${i.productName} (${money(i.chargePaise)})`).join(", ")}.
+          </p>
+        )}
         {blockers.length > 0 && (
           <ul className="mt-4 grid gap-1.5 rounded-[12px] bg-orange-tint p-3 text-sm">
             {blockers.map((b) => (
@@ -328,4 +345,34 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
       </aside>
     </div>
   );
+}
+
+/** Asks the backend for the exact total whenever the bag, address or area changes (debounced). */
+function useQuote(key: string, areaId: string | undefined, pincode: string | undefined, lines: CartLine[]) {
+  const [state, setState] = useState<{ key: string; data: CheckoutQuote | null; error: string | null }>({ key: "", data: null, error: null });
+  const [snapshot, setSnapshot] = useState({ key, areaId, pincode, lines });
+  if (snapshot.key !== key) setSnapshot({ key, areaId, pincode, lines });
+  useEffect(() => {
+    if (!snapshot.key || !snapshot.areaId) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      api<CheckoutQuote>(
+        "/api/checkout/quote",
+        "POST",
+        {
+          deliveryAreaId: snapshot.areaId,
+          pincode: snapshot.pincode,
+          items: snapshot.lines.map((l) => ({ productId: l.product.id, ...(l.variant ? { variantId: l.variant.id } : {}), quantity: l.quantity })),
+        },
+        controller.signal,
+      )
+        .then((data) => setState({ key: snapshot.key, data, error: null }))
+        .catch((e) => !controller.signal.aborted && setState({ key: snapshot.key, data: null, error: e instanceof Error ? e.message : "We couldn’t get the total." }));
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [snapshot]);
+  return state;
 }

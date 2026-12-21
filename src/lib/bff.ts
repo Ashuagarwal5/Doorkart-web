@@ -1,6 +1,6 @@
 import "server-only";
 import type { NextRequest } from "next/server";
-import { StoreError, apiBase, backend } from "./store-api";
+import { StoreError, apiBase, backend, mediaUrl } from "./store-api";
 import { clearSession, readSessionToken } from "./session";
 
 /**
@@ -102,4 +102,9 @@ export async function accountCall<T>(
     }
     return { response: failFrom(error) };
   }
+}
+
+/** Order and return lines carry the product photo as stored by the backend; make it a full API URL. */
+export function withImages<T extends { productImage?: string | null }>(items: T[]): T[] {
+  return items.map((item) => ({ ...item, productImage: item.productImage ? mediaUrl(item.productImage) : null }));
 }

@@ -37,7 +37,7 @@ const iconButton =
   "relative grid size-10 place-items-center rounded-full text-navy transition-colors duration-200 hover:bg-blue-tint";
 
 // Navy top bar: three factual promises. No delivery-time claims.
-function PromiseBar({ shop }: { shop: Shop | null }) {
+function PromiseBar({ shop, ordersHref }: { shop: Shop | null; ordersHref: string }) {
   const info = toShopInfo(shop);
   return (
     <div className="bg-navy text-[13px] leading-5 text-white/90">
@@ -63,7 +63,7 @@ function PromiseBar({ shop }: { shop: Shop | null }) {
         </ul>
         <div className="flex items-center gap-5 max-[760px]:hidden">
           {info.hours && <span className="text-white/70">{info.hours}</span>}
-          <Link href="/orders" className="inline-flex items-center gap-1.5 hover:underline">
+          <Link href={ordersHref} className="inline-flex items-center gap-1.5 hover:underline">
             <PackageSearch size={14} aria-hidden="true" /> Track order
           </Link>
         </div>
@@ -476,7 +476,7 @@ export function SiteHeader({
       <Suspense fallback={null}>
         <QuerySync onQuery={setQueryString} />
       </Suspense>
-      <PromiseBar shop={shop} />
+      <PromiseBar shop={shop} ordersHref={account ? "/account/orders" : "/orders"} />
       <header ref={headerRef} className="sticky top-0 z-50 border-b border-border bg-white" onMouseLeave={closeMega}>
         <div className="container flex h-[72px] items-center gap-5 max-[900px]:h-14 max-[900px]:gap-1">
           <button
@@ -714,8 +714,8 @@ export function SiteHeader({
                     </Link>
                   </li>
                   <li>
-                    <Link href="/orders" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-surface-soft">
-                      <PackageSearch size={18} /> Track an order
+                    <Link href={account ? "/account/orders" : "/orders"} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-surface-soft">
+                      <PackageSearch size={18} /> {account ? "Your orders" : "Track an order"}
                     </Link>
                   </li>
                   <li>

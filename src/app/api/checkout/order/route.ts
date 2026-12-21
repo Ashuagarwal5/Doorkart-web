@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { accountCall, checkSameOrigin, fail, json, readJson } from "@/lib/bff";
+import { accountCall, checkSameOrigin, fail, json, readJson, withImages } from "@/lib/bff";
 import type { PublicOrder } from "@/lib/account-types";
 
 /**
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   const result = await accountCall<PublicOrder & { trackingToken?: string }>(request, "/orders", { method: "POST", body: order });
   if ("response" in result) return result.response;
   // The tracking token is only needed for guest tracking; signed-in customers see orders in their account.
-  const placed: PublicOrder & { trackingToken?: string } = { ...result.data };
+  const placed: PublicOrder & { trackingToken?: string } = { ...result.data, items: withImages(result.data.items) };
   delete placed.trackingToken;
   return json(placed, 201);
 }

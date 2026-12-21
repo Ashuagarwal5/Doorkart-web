@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, MapPin, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { AddressForm, AddressText } from "./address-form";
+import { OrderRow } from "./account-orders";
 import { api, setSignedIn, useSession } from "./session";
-import type { AccountProfile, AddressInput, SavedAddress } from "@/lib/account-types";
+import type { AccountProfile, AddressInput, OrderPage, SavedAddress } from "@/lib/account-types";
 
 const card = "rounded-[14px] border border-border bg-white p-6 max-[560px]:p-4";
 const box =
@@ -40,13 +41,7 @@ export function AccountPage() {
     <div className="grid grid-cols-[1fr_1.4fr] items-start gap-6 max-[900px]:grid-cols-1">
       <div className="grid gap-6">
         <Profile account={account} />
-        <div className={card}>
-          <h2 className="font-heading text-lg font-bold text-navy">Orders</h2>
-          <p className="mt-1 text-sm text-text-muted">Your order history and tracking are coming to the website next. Orders you place here also appear in the DoorKart app.</p>
-          <Link href="/orders" className="mt-3 inline-flex text-sm font-semibold text-blue hover:underline">
-            Track an order
-          </Link>
-        </div>
+        <RecentOrders />
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={signOut} className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:border-navy">
             <LogOut size={16} aria-hidden="true" /> Sign out
@@ -281,5 +276,48 @@ function DeleteAccount() {
         </button>
       </div>
     </div>
+  );
+}
+
+function RecentOrders() {
+  const [state, setState] = useState<{ data: OrderPage | null; error: boolean; loading: boolean }>({ data: null, error: false, loading: true });
+  useEffect(() => {
+    let live = true;
+    api<OrderPage>("/api/account/orders?page=1")
+      .then((data) => live && setState({ data, error: false, loading: false }))
+      .catch(() => live && setState({ data: null, error: true, loading: false }));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const orders = state.data?.items.slice(0, 3) || [];
+  return (
+    <section className={card} aria-labelledby="recent-orders-title">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="recent-orders-title" className="font-heading text-lg font-bold text-navy">
+          Recent orders
+        </h2>
+        {orders.length > 0 && (
+          <Link href="/account/orders" className="text-sm font-semibold text-blue hover:underline">
+            All orders
+          </Link>
+        )}
+      </div>
+      {state.loading ? (
+        <div className="mt-4 h-20 animate-pulse rounded-[12px] bg-surface-soft" />
+      ) : state.error ? (
+        <p className="mt-3 text-sm text-text-muted">We couldn’t load your orders just now.</p>
+      ) : orders.length === 0 ? (
+        <p className="mt-3 text-sm text-text-muted">No orders yet. Orders from the website and the DoorKart app appear here.</p>
+      ) : (
+        <ul className="mt-4 grid gap-3">
+          {orders.map((o) => (
+            <li key={o.orderNumber}>
+              <OrderRow order={o} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
