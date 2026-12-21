@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
@@ -41,24 +41,47 @@ const rupees = (value: string | null) => {
 const priceLabel = (min: number, max: number) =>
   min && max ? `₹${min}–₹${max}` : max ? `Under ₹${max}` : `₹${min} and above`;
 
-/**
- * Product listing for /shop and /categories/[slug].
- * `initial` is the first unfiltered page (newest first), fetched and cached on the server, so the listing shows
- * products without waiting for a client request. Filters, search, sort and later pages use the live API.
- * Filters live in the URL, so every view can be shared and the back button works.
- */
-export function CatalogBrowser({
-  catalog,
-  category,
-  initial = null,
-  brands = [],
-}: {
+type CatalogProps = {
   catalog: Catalog;
   category?: string;
   initial?: ProductPage | null;
   brands?: string[];
-}) {
+};
+
+const NO_FILTERS = new URLSearchParams();
+
+/**
+ * Product listing for /shop and /categories/[slug].
+ * Reading the URL (useSearchParams) keeps a component out of the prerendered HTML, so the default view (first
+ * page, no filters) is the Suspense fallback: the grid and its first photos are in the HTML and start loading at
+ * once. The URL-aware listing replaces it after hydration; with no filters in the URL it renders the same thing.
+ */
+export function CatalogBrowser(props: CatalogProps) {
+  return (
+    <Suspense fallback={<CatalogView {...props} params={NO_FILTERS} />}>
+      <CatalogFromUrl {...props} />
+    </Suspense>
+  );
+}
+
+function CatalogFromUrl(props: CatalogProps) {
   const params = useSearchParams();
+  return <CatalogView {...props} params={params} />;
+}
+
+/**
+ * The listing itself.
+ * `initial` is the first unfiltered page (newest first), fetched and cached on the server, so the listing shows
+ * products without waiting for a client request. Filters, search, sort and later pages use the live API.
+ * Filters live in the URL, so every view can be shared and the back button works.
+ */
+function CatalogView({
+  catalog,
+  category,
+  initial = null,
+  brands = [],
+  params,
+}: CatalogProps & { params: Pick<URLSearchParams, "get" | "toString"> }) {
   const router = useRouter();
   const search = params.get("search") || "";
   const selected = category || params.get("category") || "";
