@@ -17,6 +17,7 @@ export function StoreImage({
   className = "",
   sizes = "(max-width: 600px) 50vw, 25vw",
   preload = false,
+  eager = false,
   style,
 }: {
   src: string;
@@ -24,6 +25,8 @@ export function StoreImage({
   className?: string;
   sizes?: string;
   preload?: boolean;
+  /** Above-the-fold image already in the HTML: fetch it at once, at high priority (no head preload needed). */
+  eager?: boolean;
   style?: CSSProperties;
 }) {
   const [failed, setFailed] = useState(false);
@@ -35,7 +38,8 @@ export function StoreImage({
       alt={alt}
       fill
       sizes={sizes}
-      preload={preload}
+      preload={eager ? false : preload}
+      {...(eager ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
       unoptimized={loadUnoptimized(src)}
       onError={() => setFailed(true)}
     />
@@ -81,7 +85,7 @@ export function ProductCard({
             src={productImage(product)}
             alt={product.images[0]?.altText || product.name}
             sizes={sizes}
-            preload={priority}
+            eager={priority}
           />
         </Link>
         {discount > 0 && product.inStock && (
