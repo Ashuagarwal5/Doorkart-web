@@ -320,7 +320,7 @@ function CategoryList({ categories, onNavigate, scrollClass = "", columns = fals
 }
 
 // useSearchParams() makes its caller dynamic, so it lives in this tiny boundary instead of the whole header
-// (otherwise every page shell would be postponed behind the splash screen).
+// (otherwise every page shell would be postponed behind its fallback).
 function QuerySync({ onQuery }: { onQuery: (value: string) => void }) {
   const value = useSearchParams().toString();
   useEffect(() => {
@@ -339,18 +339,45 @@ function CountBadge({ count }: { count: number }) {
   );
 }
 
+type HeaderProps = {
+  categories?: Category[];
+  shop?: Shop | null;
+  hasNew?: boolean;
+  hasFeatured?: boolean;
+};
+
+// The current path, for the active nav item and for closing menus after a navigation.
+// usePathname() is URL data that must sit inside Suspense, and a Suspense boundary around the header would send a
+// fallback header first and reveal the real one by script, which also delays every later reveal on the page.
+// So the path is read by PathSync, rendered in its own boundary after the page content, and shared through this
+// tiny store. The header itself is plain HTML in every page; the active item appears once the page hydrates.
+let currentPath = "";
+const pathListeners = new Set<() => void>();
+const subscribePath = (listener: () => void) => {
+  pathListeners.add(listener);
+  return () => pathListeners.delete(listener);
+};
+
+export function PathSync() {
+  const pathname = usePathname();
+  useEffect(() => {
+    currentPath = pathname;
+    pathListeners.forEach((listener) => listener());
+  }, [pathname]);
+  return null;
+}
+
 export function SiteHeader({
   categories = [],
   shop = null,
   hasNew = false,
   hasFeatured = false,
-}: {
-  categories?: Category[];
-  shop?: Shop | null;
-  hasNew?: boolean;
-  hasFeatured?: boolean;
-}) {
-  const pathname = usePathname();
+}: HeaderProps) {
+  const pathname = useSyncExternalStore(
+    subscribePath,
+    () => currentPath,
+    () => "",
+  );
   const [queryString, setQueryString] = useState("");
   const query = new URLSearchParams(queryString);
   const { count, openCart, saved } = useCart();

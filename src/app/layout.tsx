@@ -3,11 +3,10 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { StoreProvider } from "@/components/store-provider";
-import { SiteHeader } from "@/components/site-header";
+import { PathSync, SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getCatalog } from "@/lib/store-api";
 import { playStoreUrl } from "@/lib/site-config";
-import { Splash } from "@/components/splash";
 import { CartDrawer } from "@/components/cart-drawer";
 import { ShopInfoProvider } from "@/components/shop-info";
 import { SiteSchema } from "@/components/site-schema";
@@ -67,6 +66,10 @@ async function StoreShell({ children }: { children: ReactNode }) {
       <main id="main">{children}</main>
       <SiteFooter categories={categories} shop={shop} playUrl={playStoreUrl()} />
       <CartDrawer />
+      {/* After the page content, so its Suspense reveal never holds back anything visible. */}
+      <Suspense fallback={null}>
+        <PathSync />
+      </Suspense>
     </ShopInfoProvider>
   );
 }
@@ -78,9 +81,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Privacy-friendly analytics (no cookies), loaded after the page is idle so it never delays it. */}
         <Script src="https://cloud.umami.is/script.js" data-website-id="1c9d8c6a-5a53-4b5b-96dd-299e73f97098" strategy="lazyOnload" />
         <StoreProvider>
-          <Suspense fallback={<Splash />}>
-            <StoreShell>{children}</StoreShell>
-          </Suspense>
+          {/* The shell only reads the cached catalogue, so it is part of the prerendered HTML. No Suspense fallback
+              here: a fallback would be sent first and the real header/footer revealed later by script. */}
+          <StoreShell>{children}</StoreShell>
         </StoreProvider>
       </body>
     </html>
