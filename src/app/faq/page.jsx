@@ -11,6 +11,9 @@ export const metadata = {
   alternates: { canonical: "/faq" },
 };
 
+// Dev-only check off for this page, like the home page (see app/page.tsx): the page is still prerendered.
+export const instant = false;
+
 export default async function Faq() {
   const { shop } = await getCatalog();
   const playUrl = playStoreUrl();

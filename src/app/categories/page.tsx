@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/categories" },
 };
 
+// Dev-only check off for this page, like the home page (see app/page.tsx): the page is still prerendered.
+export const instant = false;
+
 export default async function Categories() {
   const { categories, error } = await getCatalog();
   const tops = topLevel(categories);

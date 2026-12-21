@@ -19,6 +19,9 @@ const POINTS = [
   { Icon: HeartHandshake, title: "Helpful support", text: "Call or write to us about any order or product." },
 ];
 
+// Dev-only check off for this page, like the home page (see app/page.tsx): the page is still prerendered.
+export const instant = false;
+
 export default async function About() {
   const { products } = await getCatalog();
   const photos = products.filter((p) => p.images.length).slice(-2);
