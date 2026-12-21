@@ -45,6 +45,12 @@ const firstImage = (items: Product[] | undefined) => {
   return p ? productImage(p) : null;
 };
 
+// Turns off only the development-time instant-navigation check for this page; it is still prerendered and served
+// as a static page. With no Suspense above it (so the hero paints with the first render), `next dev` reports
+// "URL data outside of Suspense" here, although the page reads no params or searchParams: its only data is the
+// cached catalogue. In `next start`, navigating here makes no request and shows the page at once.
+export const instant = false;
+
 export default async function Home() {
   const catalog = await getCatalog();
   const { categories, products, demo, error, shop } = catalog;
