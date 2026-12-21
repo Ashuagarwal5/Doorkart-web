@@ -4,6 +4,7 @@ import { MotionConfig } from "motion/react";
 import { categoryLabel } from "@/lib/labels";
 const CartContext = createContext(null);
 const KEY = "doorkart.web.cart.v1";
+const SAVED_KEY = "doorkart.web.wishlist.v1";
 const validLine = (value) => {
   if (!value || typeof value !== "object") return false;
   const line = value;
@@ -32,6 +33,8 @@ export function StoreProvider({ children }) {
   const [storageError, setStorageError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState(null);
+  // Wishlist: saved on this device only (the store API has no wishlist yet).
+  const [saved, setSaved] = useState([]);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -45,6 +48,9 @@ export function StoreProvider({ children }) {
             });
           setLines([...unique.values()]);
         }
+        const wished = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+        if (Array.isArray(wished))
+          setSaved(wished.filter((p) => validLine({ product: p, quantity: 1 })).slice(0, 100));
       } catch {
         setStorageError(true);
       }
@@ -60,6 +66,22 @@ export function StoreProvider({ children }) {
       window.setTimeout(() => setStorageError(true), 0);
     }
   }, [lines, ready]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+    } catch {
+      // The wishlist is a convenience; a full storage quota should not break shopping.
+    }
+  }, [saved, ready]);
+  const toggleSaved = (product) => {
+    if (!ready) return;
+    setSaved((current) =>
+      current.some((p) => p.id === product.id)
+        ? current.filter((p) => p.id !== product.id)
+        : [product, ...current].slice(0, 100),
+    );
+  };
   const add = (product, quantity = 1) => {
     if (
       !ready ||
@@ -115,6 +137,9 @@ export function StoreProvider({ children }) {
           remove: (id) =>
             setLines((current) => current.filter((l) => l.product.id !== id)),
           clear: () => setLines([]),
+          saved,
+          toggleSaved,
+          isSaved: (id) => saved.some((p) => p.id === id),
           drawerOpen,
           lastAdded,
           openCart: () => setDrawerOpen(true),

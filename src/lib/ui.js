@@ -2,13 +2,16 @@
 
 // ---- Buttons ----
 const buttonBase =
-  "group/btn inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent px-6 py-2.5 text-sm font-semibold tracking-[0.01em] transition duration-300 ease-soft active:scale-[0.98] [&_svg]:transition-transform [&_svg]:duration-300 not-disabled:hover:[&_svg:last-child]:translate-x-0.5";
+  "group/btn inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-transparent px-6 py-2.5 text-sm font-semibold tracking-[0.01em] transition duration-200 ease-out active:scale-[0.98] [&_svg]:transition-transform [&_svg]:duration-200 not-disabled:hover:[&_svg:last-child]:translate-x-0.5";
 
-// Primary CTA: orange with navy text (white on orange fails contrast).
-export const button = `${buttonBase} bg-orange text-navy not-disabled:hover:bg-[#ff9a26] not-disabled:hover:shadow-[0_10px_26px_#ff850040]`;
-export const buttonNavy = `${buttonBase} bg-navy text-white not-disabled:hover:bg-[#0a3a82]`;
-export const buttonOutline = `${buttonBase} border-navy/25 bg-transparent text-navy not-disabled:hover:border-navy not-disabled:hover:bg-navy not-disabled:hover:text-white`;
-export const buttonSmall = `inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold text-navy transition duration-200 not-disabled:hover:border-navy not-disabled:hover:bg-navy not-disabled:hover:text-white`;
+// Main call to action: vivid orange with NAVY text (white on orange fails contrast).
+export const button = `${buttonBase} bg-orange text-navy not-disabled:hover:bg-orange-hover`;
+// Primary action (add to bag, submit): royal blue with white text.
+export const buttonBlue = `${buttonBase} bg-blue text-white not-disabled:hover:bg-blue-hover`;
+// Kept for older markup: now the same royal-blue primary button.
+export const buttonNavy = buttonBlue;
+export const buttonOutline = `${buttonBase} border-border bg-white text-navy not-disabled:hover:border-navy`;
+export const buttonSmall = `inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-sm font-semibold text-navy transition duration-200 not-disabled:hover:border-navy`;
 export const textButton = "border-0 bg-transparent p-2 text-sm font-semibold text-blue underline-offset-4 hover:underline";
 
 // Pill aliases (older components): primary / outline / on-dark / navy
@@ -48,13 +51,13 @@ export const price = "flex flex-wrap items-baseline gap-2 text-base font-semibol
 export const category = "text-xs font-semibold tracking-[0.14em] text-muted uppercase";
 export const tagBase = "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold";
 export const imageBox = "relative overflow-hidden bg-soft";
-export const shimmer = "bg-[linear-gradient(100deg,#eef2f6_30%,#f8fafc_50%,#eef2f6_70%)] bg-[length:200%_100%] animate-shimmer";
+export const shimmer = "bg-[linear-gradient(100deg,#eef1f6_30%,#f7f9fc_50%,#eef1f6_70%)] bg-[length:200%_100%] animate-shimmer";
 
 export const qtyLarge = "inline-flex h-11 flex-none items-center overflow-hidden rounded-full border border-navy/20 [&>button]:grid [&>button]:h-full [&>button]:w-11 [&>button]:place-items-center [&>button]:text-navy [&>button]:transition-colors [&>button:not(:disabled):hover]:bg-mist [&>span]:min-w-8 [&>span]:text-center [&>span]:text-sm [&>span]:font-semibold";
 export const qtySmall = "inline-flex h-10 flex-none items-center overflow-hidden rounded-full border border-navy/20 [&>button]:grid [&>button]:h-full [&>button]:w-10 [&>button]:place-items-center [&>button]:text-navy [&>button:not(:disabled):hover]:bg-mist [&>span]:min-w-7 [&>span]:text-center [&>span]:text-sm [&>span]:font-semibold";
 
 // ---- Order summary box ----
-export const summaryBox = "sticky top-24 rounded-2xl border border-line bg-white p-5 shadow-soft max-[860px]:static";
+export const summaryBox = "sticky top-32 rounded-[14px] border border-border bg-white p-5 max-[860px]:static";
 export const summaryTitle = "display mb-3 text-xl text-navy";
 const summaryBase = "flex items-start justify-between gap-4 text-sm leading-[1.7] [&>strong]:flex-none";
 export const summaryRow = `${summaryBase} py-1.5 [&>span:first-child]:text-sub`;

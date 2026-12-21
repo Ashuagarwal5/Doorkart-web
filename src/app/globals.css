@@ -1,51 +1,86 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Doorkart design tokens (navy / royal blue / orange on warm white).
-   Use as Tailwind classes: bg-navy, text-ink, bg-ivory, font-display ...
+   DoorKart "Vibrant Blue" design tokens (approved 21 Dec 2026).
+   White page, royal-blue hero and primary buttons, vivid orange calls to action.
+   Orange is a FILL colour: text on it is navy, and orange text uses orange-text (#B94F00).
+   Use as Tailwind classes: bg-blue, text-navy, bg-tint-peach, font-heading ...
    ------------------------------------------------------------------ */
 @theme {
-  --color-navy: #05285f;
-  --color-blue: #0069d9;
-  --color-orange: #ff8500;
-  --color-orange-ink: #a85200; /* orange for small text on white (AA) */
-  --color-ivory: #fafaf7;
-  --color-paper: #fafaf7;
-  --color-mist: #edf4fc;
-  --color-ink: #12213a;
-  --color-sub: #4a5a73;
-  --color-muted: #5b6b82;
-  --color-line: #e5eaf0;
-  --color-soft: #f3f6fa;
-  --color-orange-soft: #fff1e0;
-  --color-blue-soft: #edf4fc;
-  --color-deep: #031a40; /* footer / dark panels */
+  /* Brand */
+  --color-navy: #0b2147; /* headings, top bar, footer, text on orange */
+  --color-blue: #0a4fc4; /* hero, primary buttons, links, selected chips/tabs (white text) */
+  --color-blue-hover: #083f9e;
+  --color-orange: #ff6a13; /* main CTAs (navy text), discount badges, cart count. Never text on white */
+  --color-orange-hover: #ff8340;
+  --color-orange-text: #b94f00; /* "Only 3 left" and other orange text on white */
 
-  /* legacy aliases so older markup keeps rendering */
-  --color-dk-navy: #05285f;
-  --color-dk-orange: #ff8500;
-  --color-dk-line: #e5eaf0;
+  /* Surfaces */
+  --color-page: #ffffff;
+  --color-surface-soft: #f5f7fb; /* search field, quiet panels */
+  --color-blue-tint: #eaf1fd; /* promise cards, chips, app band */
+  --color-orange-tint: #fff1e6;
 
-  --font-sans: var(--font-jakarta), "Segoe UI", Arial, sans-serif;
-  --font-display: var(--font-instrument), Georgia, "Times New Roman", serif;
+  /* Category tints (tiles and product image wells), each with a darker icon colour */
+  --color-tint-peach: #ffe2cc;
+  --color-tint-sky: #dce9fd;
+  --color-tint-yellow: #fff6d6;
+  --color-tint-mint: #ddf5ea;
+  --color-tint-lilac: #f3e5fb;
+  --color-tint-pink: #fde4ec;
+  --color-icon-peach: #b94f00;
+  --color-icon-sky: #0a4fc4;
+  --color-icon-yellow: #8a6100;
+  --color-icon-mint: #17714a;
+  --color-icon-lilac: #7a3aa0;
+  --color-icon-pink: #b4245c;
 
-  --shadow-soft: 0 6px 24px #05285f0f;
-  --shadow-lift: 0 18px 44px #05285f1f;
+  /* Text and lines */
+  --color-text: #101828;
+  --color-text-muted: #667085;
+  --color-border: #e4e7ec;
+
+  /* Legacy names used by pages not yet redesigned, mapped onto the new palette */
+  --color-ink: #101828;
+  --color-sub: #667085;
+  --color-muted: #667085;
+  --color-line: #e4e7ec;
+  --color-soft: #f5f7fb;
+  --color-mist: #eaf1fd;
+  --color-ivory: #ffffff;
+  --color-paper: #ffffff;
+  --color-deep: #0b2147;
+  --color-orange-ink: #b94f00;
+  --color-orange-soft: #fff1e6;
+  --color-blue-soft: #eaf1fd;
+
+  /* Type: Plus Jakarta Sans 700/800 headings, Inter 400/500 body (next/font, self-hosted) */
+  --font-sans: var(--font-inter), "Segoe UI", Arial, sans-serif;
+  --font-heading: var(--font-jakarta), "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-jakarta), "Segoe UI", Arial, sans-serif;
+
+  /* Radius: pills for buttons/chips/tabs, 12-14px for cards and banners */
+  --radius-card: 14px;
+  --radius-tile: 12px;
+
+  /* Shadow: none on cards; one soft level for drawers and the mega menu */
+  --shadow-soft: 0 0 #0000;
+  --shadow-lift: 0 16px 40px #0b214724;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-fq-open: fq-open 0.4s var(--ease-soft);
-  --animate-pop: pop 0.35s var(--ease-soft);
+  --animate-fq-open: fq-open 0.2s var(--ease-soft);
+  --animate-pop: pop 0.25s var(--ease-soft);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 110px;
+    scroll-padding-top: 130px;
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply overflow-x-clip bg-ivory text-base text-ink antialiased;
+    @apply overflow-x-clip bg-page text-base leading-[1.6] text-text antialiased;
   }
   h1,
   h2,
@@ -64,11 +99,11 @@
     @apply outline-2 outline-offset-3 outline-blue;
   }
   input[type="checkbox"] {
-    @apply size-4 accent-navy;
+    @apply size-4 accent-blue;
   }
   ::selection {
-    background: #ffd9a8;
-    color: #05285f;
+    background: #ffd2b3;
+    color: #0b2147;
   }
 }
 
@@ -89,20 +124,28 @@ html {
   }
 }
 
-/* Headings for product-focused content: modern sans, bold, tight tracking. */
+/* Headings: Plus Jakarta Sans, bold, tight tracking. */
 @utility display {
-  font-family: var(--font-sans);
+  font-family: var(--font-heading);
   font-weight: 700;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
-/* Editorial serif, reserved for a few promotional headlines (hero, banner, about). */
+/* Big promotional headlines (hero, bands): Plus Jakarta Sans 800. Replaces the old Instrument Serif style. */
 @utility editorial {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.012em;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: -0.025em;
   line-height: 1.08;
+}
+
+/* Horizontal scrollers on mobile without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @keyframes shimmer {
@@ -124,27 +167,6 @@ html {
     transform: scale(1.2);
   }
 }
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* Gentle parallax for editorial imagery (progressive enhancement). */
-@supports (animation-timeline: view()) {
-  .parallax {
-    animation: parallax linear both;
-    animation-timeline: view();
-  }
-  @keyframes parallax {
-    from {
-      transform: scale(1.12) translateY(-3%);
-    }
-    to {
-      transform: scale(1.12) translateY(3%);
-    }
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -157,4 +179,3 @@ html {
     transition: none !important;
   }
 }
-

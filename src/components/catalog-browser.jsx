@@ -17,7 +17,15 @@ const SORTS = [
 const sectionTitle = "mb-3 text-xs font-semibold tracking-[0.16em] text-muted uppercase";
 const FOCUSABLE = 'a[href],button:not(:disabled),input,select,[tabindex]:not([tabindex="-1"])';
 
-export function CatalogBrowser({ catalog, category }) {
+// Whole-rupee price bounds from the URL (?minPrice=99&maxPrice=199), sent to the API in paise.
+const rupees = (value) => {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 0 && n <= 1000000 ? n : 0;
+};
+
+// `initial` is the first unfiltered page (newest first), fetched and cached on the server, so the listing shows
+// products without waiting for a client request. Filters, search, sort and later pages use the live API.
+export function CatalogBrowser({ catalog, category, initial = null }) {
   const params = useSearchParams();
   const router = useRouter();
   const search = params.get("search") || "";
@@ -27,6 +35,8 @@ export function CatalogBrowser({ catalog, category }) {
   const isNew = params.get("new") === "true";
   const inStock = params.get("inStock") === "true";
   const featured = params.get("featured") === "true";
+  const minPrice = rupees(params.get("minPrice"));
+  const maxPrice = rupees(params.get("maxPrice"));
   const [state, setState] = useState({ key: "", data: null, error: "" });
   const [retry, setRetry] = useState(0);
   const [sheet, setSheet] = useState(null); // "filter" | "sort" | null
@@ -38,18 +48,17 @@ export function CatalogBrowser({ catalog, category }) {
   if (isNew) query.set("new", "true");
   if (inStock) query.set("inStock", "true");
   if (featured) query.set("featured", "true");
+  if (minPrice) query.set("minPrice", String(minPrice * 100));
+  if (maxPrice) query.set("maxPrice", String(maxPrice * 100));
   const queryString = query.toString();
   const requestKey = `${queryString}#${retry}`;
-  // The unfiltered first page can be shown instantly from the (cached) catalogue the server already sent,
-  // as long as that catalogue is complete. Every filter, search, sort and page still uses the live API.
-  const catalogComplete = !catalog.demo && catalog.products.length > 0 && catalog.products.length < 50;
-  const instant =
-    catalogComplete && !search && !isNew && !inStock && !featured && sort === "newest" && pageNumber === 1
-      ? (() => {
-          const all = catalog.products.filter((p) => !selected || p.category.slug === selected);
-          return { items: all.slice(0, 12), pagination: { total: all.length, totalPages: Math.ceil(all.length / 12) } };
-        })()
-      : null;
+  // The unfiltered first page comes from the server (`initial`). It used to be derived from the cached catalogue,
+  // but only while the store had fewer than 50 products; with more, every visit waited on a client fetch and
+  // showed skeletons until it returned (or forever when the page never hydrated, e.g. on a LAN address).
+  const baseView =
+    !search && !isNew && !inStock && !featured && !minPrice && !maxPrice && sort === "newest" && pageNumber === 1 &&
+    (category || !params.get("category"));
+  const instant = baseView && initial ? initial : null;
   const hasInstant = instant !== null;
   const loading = !catalog.demo && !instant && state.key !== requestKey;
   const result = instant || (state.key === requestKey ? state.data : null);
@@ -118,7 +127,10 @@ export function CatalogBrowser({ catalog, category }) {
   const base = category ? `/categories/${category}` : "/shop";
   function change(key, value) {
     const next = new URLSearchParams(params.toString());
-    if (value) next.set(key, value);
+    if (key === "price") {
+      next.delete("minPrice");
+      next.delete("maxPrice");
+    } else if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.delete("page");
     const qs = next.toString();
@@ -131,6 +143,10 @@ export function CatalogBrowser({ catalog, category }) {
     inStock && { key: "inStock", label: "In stock" },
     isNew && { key: "new", label: "New arrivals" },
     featured && { key: "featured", label: "Best sellers" },
+    (minPrice || maxPrice) && {
+      key: "price",
+      label: minPrice && maxPrice ? `₹${minPrice}–₹${maxPrice}` : maxPrice ? `Under ₹${maxPrice}` : `₹${minPrice} and above`,
+    },
     !category && selected && { key: "category", label: catalog.categories.find((c) => c.slug === selected)?.name || selected },
   ].filter(Boolean);
   const hasFilters = activeFilters.length > 0 || sort !== "newest";

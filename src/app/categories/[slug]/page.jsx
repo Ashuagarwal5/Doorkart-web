@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowDown } from "lucide-react";
-import { getCatalog } from "@/lib/store-api";
+import { getCatalog, getProductPage } from "@/lib/store-api";
 import { productImage } from "@/lib/format";
 import { CatalogBrowser } from "@/components/catalog-browser";
 import { StoreImage } from "@/components/product-card";
@@ -33,7 +33,10 @@ export async function generateMetadata({ params }) {
 
 export default async function Category({ params }) {
   const { slug } = await params;
-  const catalog = await getCatalog();
+  const [catalog, initial] = await Promise.all([
+    getCatalog(),
+    getProductPage({ limit: "12", page: "1", sort: "newest", category: slug }),
+  ]);
   const index = catalog.categories.findIndex((c) => c.slug === slug);
   const category = catalog.categories[index];
   if (!category && !catalog.error) notFound();
@@ -77,7 +80,7 @@ export default async function Category({ params }) {
       )}
       <div id="products" className="container pt-6 pb-14 max-[760px]:pb-10">
         <Suspense fallback={<div className={`h-96 rounded-2xl ${shimmer}`} aria-busy="true" />}>
-          <CatalogBrowser catalog={catalog} category={slug} />
+          <CatalogBrowser catalog={catalog} category={slug} initial={initial} />
         </Suspense>
       </div>
     </>

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getCatalog } from "@/lib/store-api";
+import { getCatalog, getProductPage } from "@/lib/store-api";
 import { CatalogBrowser } from "@/components/catalog-browser";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { pageLead, pageSection, pageTitle, shimmer } from "@/lib/ui";
@@ -11,7 +11,11 @@ export const metadata = {
 };
 
 async function ShopCatalog() {
-  return <CatalogBrowser catalog={await getCatalog()} />;
+  const [catalog, initial] = await Promise.all([
+    getCatalog(),
+    getProductPage({ limit: "12", page: "1", sort: "newest" }),
+  ]);
+  return <CatalogBrowser catalog={catalog} initial={initial} />;
 }
 
 export default function Shop() {
