@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
@@ -48,25 +48,33 @@ type CatalogProps = {
   brands?: string[];
 };
 
-const NO_FILTERS = new URLSearchParams();
-
 /**
  * Product listing for /shop and /categories/[slug].
- * Reading the URL (useSearchParams) keeps a component out of the prerendered HTML, so the default view (first
- * page, no filters) is the Suspense fallback: the grid and its first photos are in the HTML and start loading at
- * once. The URL-aware listing replaces it after hydration; with no filters in the URL it renders the same thing.
+ * The listing renders the default view (first page, no filters) on the server, so the grid and its first photos are
+ * in the prerendered HTML, and the browser hydrates that HTML. The query string is read by QuerySync in its own tiny
+ * Suspense boundary: useSearchParams() makes its caller render only in the browser, and if the listing itself called
+ * it, the browser would throw the server's grid away and render all of it again. Filters in the URL apply right
+ * after hydration.
  */
 export function CatalogBrowser(props: CatalogProps) {
+  const [query, setQuery] = useState("");
+  const params = useMemo(() => new URLSearchParams(query), [query]);
   return (
-    <Suspense fallback={<CatalogView {...props} params={NO_FILTERS} />}>
-      <CatalogFromUrl {...props} />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <QuerySync onQuery={setQuery} />
+      </Suspense>
+      <CatalogView {...props} params={params} />
+    </>
   );
 }
 
-function CatalogFromUrl(props: CatalogProps) {
-  const params = useSearchParams();
-  return <CatalogView {...props} params={params} />;
+function QuerySync({ onQuery }: { onQuery: (value: string) => void }) {
+  const value = useSearchParams().toString();
+  useEffect(() => {
+    onQuery(value);
+  }, [value, onQuery]);
+  return null;
 }
 
 /**
