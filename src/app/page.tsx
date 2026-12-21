@@ -200,7 +200,7 @@ export default async function Home() {
       {tileCats.length > 0 && (
         <section className={section} aria-labelledby="cat-title">
           <Heading id="cat-title" title="Shop by category" href="/categories" link={`All ${categories.length} categories`} />
-          <ul className="grid grid-cols-9 gap-4 max-[1050px]:flex max-[1050px]:gap-3 max-[1050px]:overflow-x-auto max-[1050px]:pb-1 max-[1050px]:no-scrollbar">
+          <ul className="relative grid grid-cols-9 gap-4 max-[1050px]:flex max-[1050px]:gap-3 max-[1050px]:overflow-x-auto max-[1050px]:pb-1 max-[1050px]:no-scrollbar">
             {tileCats.map((c) => (
               <li key={c.id} className="max-[1050px]:w-[88px] max-[1050px]:flex-none">
                 <CategoryTile category={c} tint={categoryTint(c, categories)} />

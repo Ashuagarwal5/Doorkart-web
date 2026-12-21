@@ -30,7 +30,7 @@ export function ListingSkeleton() {
 export function CategoryChips({ items, all, current }: { items: Category[]; all: Category[]; current?: string }) {
   if (!items.length) return null;
   return (
-    <ul className="flex gap-3 overflow-x-auto pb-1 no-scrollbar" aria-label="Sub-categories">
+    <ul className="relative flex gap-3 overflow-x-auto pb-1 no-scrollbar" aria-label="Sub-categories">
       {items.map((c) => {
         const t = TINT_CLASS[categoryTint(c, all)];
         const on = c.slug === current;

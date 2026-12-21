@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getBrands, getCatalog, getProductPage } from "@/lib/store-api";
+import { getBrands, getCatalog, getProductPage, listingCatalog } from "@/lib/store-api";
 import { PAGE_SIZE, TINT_CLASS, categoryTint } from "@/lib/merch";
 import type { Category } from "@/lib/types";
 import { CatalogBrowser } from "@/components/catalog-browser";
@@ -111,7 +111,7 @@ async function CategoryContent({ params }: Props) {
       )}
 
       <div id="products" className="mt-8">
-        <CatalogBrowser catalog={catalog} category={slug} initial={initial} brands={brands} />
+        <CatalogBrowser catalog={listingCatalog(catalog)} category={slug} initial={initial} brands={brands} />
       </div>
     </>
   );

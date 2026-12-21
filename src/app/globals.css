@@ -37,13 +37,14 @@
 
   /* Text and lines */
   --color-text: #101828;
-  --color-text-muted: #667085;
+  /* #667085 in the brief; darkened slightly so it keeps 4.5:1 contrast on the tinted backgrounds too. */
+  --color-text-muted: #5b6475;
   --color-border: #e4e7ec;
 
   /* Legacy names used by pages not yet redesigned, mapped onto the new palette */
   --color-ink: #101828;
-  --color-sub: #667085;
-  --color-muted: #667085;
+  --color-sub: #5b6475;
+  --color-muted: #5b6475;
   --color-line: #e4e7ec;
   --color-soft: #f5f7fb;
   --color-mist: #eaf1fd;
@@ -81,6 +82,12 @@
   }
   body {
     @apply overflow-x-clip bg-page text-base leading-[1.6] text-text antialiased;
+  }
+  /* Room for the phone tab bar (site-header.tsx) so it never covers the footer or page content. */
+  @media (width <= 900px) {
+    body {
+      padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    }
   }
   h1,
   h2,

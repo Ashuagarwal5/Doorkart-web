@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getBrands, getCatalog, getProductPage } from "@/lib/store-api";
+import { getBrands, getCatalog, getProductPage, listingCatalog } from "@/lib/store-api";
 import { PAGE_SIZE, topLevel } from "@/lib/merch";
 import { CatalogBrowser } from "@/components/catalog-browser";
 import { CategoryChips, ListingSkeleton } from "@/components/listing";
@@ -25,7 +25,7 @@ async function ShopCatalog() {
         <CategoryChips items={topLevel(catalog.categories)} all={catalog.categories} />
       </div>
       <div className="mt-8">
-        <CatalogBrowser catalog={catalog} initial={initial} brands={brands} />
+        <CatalogBrowser catalog={listingCatalog(catalog)} initial={initial} brands={brands} />
       </div>
     </>
   );

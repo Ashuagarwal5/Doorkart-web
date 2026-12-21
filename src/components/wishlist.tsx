@@ -20,10 +20,13 @@ export function WishlistPage() {
       </div>
     );
   return (
+    <>
+    <h2 className="sr-only">Saved products</h2>
     <div className="grid grid-cols-5 gap-4 max-[1280px]:grid-cols-4 max-[1050px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-3">
       {saved.map((p: Product) => (
         <ProductCard key={p.id} product={p} />
       ))}
     </div>
+    </>
   );
 }

@@ -69,6 +69,20 @@ export const normalizeProduct = (p: Product): Product => ({
   images: p.images.map((i) => ({ ...i, url: mediaUrl(i.url) || "/assets/product-placeholder.svg" })),
 });
 
+/** Lists (cards, rows, listings) never show the description, so it is left out to keep pages light. */
+const toListItem = (p: Product): Product => {
+  const item = normalizeProduct(p);
+  delete item.description;
+  return item;
+};
+
+/** What the browser-side listing needs from the catalogue: categories only (products come per page). */
+export const listingCatalog = (catalog: Catalog): Catalog => ({
+  ...catalog,
+  products: catalog.demo ? catalog.products : [],
+  shop: null,
+});
+
 const visibleCategories = (list: Category[]) => list.filter((c) => !isHiddenCategory(c.slug));
 
 // Caching rule: the cached ("use cache") functions below THROW when the store fails, because a thrown error is
@@ -103,7 +117,7 @@ async function loadCatalog(): Promise<Catalog> {
       name: categoryLabel(c.slug, c.name),
       imageUrl: mediaUrl(c.imageUrl),
     })),
-    products: page.items.filter((p) => !isHiddenCategory(p.category.slug)).map(normalizeProduct),
+    products: page.items.filter((p) => !isHiddenCategory(p.category.slug)).map(toListItem),
     demo: false,
     error: null,
     shop,
@@ -131,7 +145,7 @@ async function loadProductPage(query: string): Promise<ProductPage> {
   "use cache";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   const page = await backend<ProductPage>(`/products?${query}`);
-  return { ...page, items: page.items.map(normalizeProduct) };
+  return { ...page, items: page.items.map(toListItem) };
 }
 
 /**

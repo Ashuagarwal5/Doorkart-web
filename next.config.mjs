@@ -22,6 +22,20 @@ const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS || "192.168.*.*,10.*.
   .map((v) => v.trim())
   .filter(Boolean);
 
+// Security headers on every response. HSTS only when the site is served over HTTPS (SITE_URL), so local and
+// LAN testing over plain HTTP keep working. A full script Content-Security-Policy with nonces is not set here:
+// it would make every page render per request (no static shell); clickjacking and plugin/base-URL injection
+// are covered by the directives below.
+const https = (process.env.SITE_URL || "").startsWith("https://");
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  ...(https ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: apiHost
@@ -44,6 +58,10 @@ const nextConfig = {
     agentUpgrade: "security",
   },
   output: "standalone",
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -68,7 +68,7 @@ export function ProductTabs({
           View all <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Filter by category">
+      <div className="relative mt-4 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="Filter by category">
         {[{ slug: "", name: "All" }, ...chips].map((c) => (
           <button
             key={c.slug || "all"}
@@ -143,7 +143,7 @@ export function Row({ children, label }: { children: ReactNode; label?: string }
         role={label ? "region" : undefined}
         aria-label={label}
         tabIndex={label ? 0 : undefined}
-        className="grid snap-x snap-mandatory auto-cols-[calc((100%-64px)/5)] grid-flow-col gap-4 overflow-x-auto pb-1 no-scrollbar max-[1280px]:auto-cols-[calc((100%-48px)/4)] max-[1050px]:auto-cols-[calc((100%-32px)/3)] max-[760px]:auto-cols-[44%] max-[760px]:gap-3 [&>*]:snap-start"
+        className="relative grid snap-x snap-mandatory auto-cols-[calc((100%-64px)/5)] grid-flow-col gap-4 overflow-x-auto pb-1 no-scrollbar max-[1280px]:auto-cols-[calc((100%-48px)/4)] max-[1050px]:auto-cols-[calc((100%-32px)/3)] max-[760px]:auto-cols-[44%] max-[760px]:gap-3 [&>*]:snap-start"
       >
         {children}
       </div>

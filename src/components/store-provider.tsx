@@ -1,6 +1,5 @@
 "use client";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { MotionConfig } from "motion/react";
 import { categoryLabel } from "@/lib/labels";
 import { MAX_LINES, MAX_PER_LINE, lineKey, maxQuantity, type CartLine, type CartVariant } from "@/lib/cart";
 import type { Product } from "@/lib/types";
@@ -136,7 +135,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <CartContext.Provider
         value={{
           lines,
@@ -159,7 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       >
         {children}
       </CartContext.Provider>
-    </MotionConfig>
+    </>
   );
 }
 

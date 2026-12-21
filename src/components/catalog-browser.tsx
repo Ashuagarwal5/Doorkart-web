@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { ProductCard } from "./product-card";
+import { Presence } from "./transition";
 import { storeRequest } from "@/lib/client-api";
 import { PAGE_SIZE, topLevel } from "@/lib/merch";
 import type { Catalog, Category, Product, ProductPage } from "@/lib/types";
@@ -75,6 +75,9 @@ export function CatalogBrowser({
   const [state, setState] = useState<{ key: string; data: ProductPage | null; error: string }>({ key: "", data: null, error: "" });
   const [retry, setRetry] = useState(0);
   const [sheet, setSheet] = useState<"filter" | "sort" | null>(null);
+  // Which sheet to draw, kept while it slides away after closing.
+  const [shownSheet, setShownSheet] = useState<"filter" | "sort">("filter");
+  if (sheet && sheet !== shownSheet) setShownSheet(sheet);
   const sheetRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -303,6 +306,7 @@ export function CatalogBrowser({
               </div>
             ) : items.length ? (
               <>
+                <h2 className="sr-only">Products</h2>
                 <div className={gridClass}>
                   {items.map((p, i) => (
                     <ProductCard key={p.id} product={p} priority={i < 4} sizes="(max-width: 760px) 46vw, (max-width: 1280px) 30vw, 230px" />
@@ -342,29 +346,25 @@ export function CatalogBrowser({
         </div>
       </div>
 
-      <AnimatePresence>
-        {sheet && (
+      <Presence show={sheet !== null}>
+        {(visible) => (
           <>
-            <motion.div className="fixed inset-0 z-[80] bg-navy/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSheet(null)} aria-hidden="true" />
-            <motion.div
+            <div className={`fixed inset-0 z-[80] bg-navy/50 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`} onClick={() => setSheet(null)} aria-hidden="true" />
+            <div
               ref={sheetRef}
               role="dialog"
               aria-modal="true"
-              aria-label={sheet === "filter" ? "Filters" : "Sort"}
-              className="fixed inset-x-0 bottom-0 z-[85] flex max-h-[88svh] flex-col rounded-t-[20px] bg-white shadow-lift"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "tween", duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              aria-label={shownSheet === "filter" ? "Filters" : "Sort"}
+              className={`fixed inset-x-0 bottom-0 z-[85] flex max-h-[88svh] flex-col rounded-t-[20px] bg-white shadow-lift transition-transform duration-200 ease-out ${visible ? "translate-y-0" : "translate-y-full"}`}
             >
               <div className="flex items-center justify-between px-5 pt-4 pb-2">
-                <h2 className="font-heading text-lg font-bold text-navy">{sheet === "filter" ? "Filters" : "Sort by"}</h2>
+                <h2 className="font-heading text-lg font-bold text-navy">{shownSheet === "filter" ? "Filters" : "Sort by"}</h2>
                 <button data-autofocus className="grid size-10 place-items-center rounded-full hover:bg-surface-soft" aria-label="Close" onClick={() => setSheet(null)}>
                   <X size={20} />
                 </button>
               </div>
               <div className="overflow-y-auto px-5 pb-4">
-                {sheet === "filter" ? (
+                {shownSheet === "filter" ? (
                   <>
                     <SearchBox
                       search={search}
@@ -410,10 +410,10 @@ export function CatalogBrowser({
                   Show {loading ? "results" : `${total} ${total === 1 ? "product" : "products"}`}
                 </button>
               </div>
-            </motion.div>
+            </div>
           </>
         )}
-      </AnimatePresence>
+      </Presence>
     </div>
   );
 }

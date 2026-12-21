@@ -14,7 +14,7 @@ export const metadata = {
 
 const POINTS = [
   { Icon: Sparkles, title: "Curated finds", text: "A considered range of stationery, gifts and toys." },
-  { Icon: Store, title: "Easy shopping", text: "No account needed. Browse, add to bag, check out." },
+  { Icon: Store, title: "Easy shopping", text: "Sign in with just your email. One account for the website and the app." },
   { Icon: Banknote, title: "Cash on Delivery", text: "Pay when your order arrives, where delivery is available." },
   { Icon: HeartHandshake, title: "Helpful support", text: "Call or write to us about any order or product." },
 ];

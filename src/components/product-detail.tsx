@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, Plus, ShoppingBag, Store, Wallet, X, Zap } from "lucide-react";
 import { StoreImage } from "./product-card";
+import { Presence } from "./transition";
 import { useCart } from "./store-provider";
 import { useShopInfo } from "./shop-info";
 import { PinPicker } from "./pin-picker";
@@ -17,7 +17,7 @@ import type { Product, ProductImage } from "@/lib/types";
 const LOW_STOCK = 5;
 const placeholder = (product: Product): ProductImage[] => [{ url: "/assets/product-placeholder.svg", altText: product.name, mediaType: "IMAGE" }];
 
-function Lightbox({ media, index, onIndex, onClose, name }: { media: ProductImage[]; index: number; onIndex: (i: number) => void; onClose: () => void; name: string }) {
+function Lightbox({ media, index, onIndex, onClose, name, visible }: { media: ProductImage[]; index: number; onIndex: (i: number) => void; onClose: () => void; name: string; visible: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement;
@@ -48,7 +48,7 @@ function Lightbox({ media, index, onIndex, onClose, name }: { media: ProductImag
   }, [index, media.length, onClose, onIndex]);
   const item = media[index];
   return (
-    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={`${name} images`} className="fixed inset-0 z-[95] flex flex-col bg-navy/95" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={`${name} images`} className={`fixed inset-0 z-[95] flex flex-col bg-navy/95 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}>
       <div className="flex items-center justify-between px-5 py-4 text-white">
         <span className="text-sm">
           {index + 1} / {media.length}
@@ -70,7 +70,7 @@ function Lightbox({ media, index, onIndex, onClose, name }: { media: ProductImag
           </button>
         </>
       )}
-    </motion.div>
+    </div>
   );
 }
 
@@ -156,7 +156,7 @@ function Gallery({ product, media, tint }: { product: Product; media: ProductIma
           </span>
         )}
       </div>
-      <AnimatePresence>{lightbox && <Lightbox media={media} index={active} onIndex={go} onClose={() => setLightbox(false)} name={product.name} />}</AnimatePresence>
+      <Presence show={lightbox}>{(visible) => <Lightbox media={media} index={active} onIndex={go} onClose={() => setLightbox(false)} name={product.name} visible={visible} />}</Presence>
     </div>
   );
 }
@@ -409,14 +409,11 @@ function StickyBar({ product, price, canAdd, label, onAdd, quantity }: { product
     return () => observer.disconnect();
   }, []);
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-white px-4 py-3 min-[901px]:hidden"
-          initial={{ y: "100%" }}
-          animate={{ y: 0 }}
-          exit={{ y: "100%" }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+    <Presence show={show}>
+      {(visible) => (
+        // Sits just above the mobile tab bar.
+        <div
+          className={`fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-border bg-white px-4 py-3 transition-[transform,opacity] duration-200 ease-out min-[901px]:hidden ${visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
         >
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-navy">{product.name}</p>
@@ -425,8 +422,8 @@ function StickyBar({ product, price, canAdd, label, onAdd, quantity }: { product
           <button className="inline-flex h-12 flex-none items-center gap-2 rounded-full bg-blue px-5 text-sm font-semibold text-white disabled:bg-blue-tint disabled:text-blue" disabled={!canAdd} onClick={onAdd}>
             <ShoppingBag size={17} /> {label}
           </button>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </Presence>
   );
 }

@@ -17,10 +17,11 @@ export default async function Faq() {
   const email = shop?.email || CONTACT.email;
   const phone = shop?.phone || CONTACT.phone;
   const faqs = [
-    { q: "How do I place an order?", a: "Add what you like to your bag and check out. You don’t need an account to order." },
+    { q: "How do I place an order?", a: "Add what you like to your bag and go to checkout. Sign in with your email (we send you a 6-digit code, no password) or with Google, choose your delivery address and place the order." },
     { q: "What payment options do you offer?", a: "We currently offer Cash on Delivery, so you pay when your order arrives." },
-    { q: "How much is delivery?", a: "Delivery charges depend on your area. Choose it at checkout and the charge is shown before you place the order." },
-    { q: "How can I track my order?", a: "Open the Orders page on this device to see the progress of orders you placed here." },
+    { q: "How much is delivery?", a: "Delivery charges depend on your area and, for some items, on the product. Checkout shows the exact charge before you place the order." },
+    { q: "How can I track my order?", a: "Open Your account, then Orders. Each order shows its progress as the shop updates it, and you can cancel it there until the shop confirms it." },
+    { q: "Can I return something?", a: "If something is wrong, open the order in Your account once it has been delivered and paid, and choose Request a return. The shop reviews every request and tells you about pickup and the refund." },
     ...(playUrl ? [{ q: "Is there a Doorkart app?", a: "Yes. Doorkart is available on Google Play for Android." }] : []),
     { q: "Who do I contact for help?", a: `Write to ${email} or call +91 ${phone}. We’re happy to help.` },
   ];

@@ -73,7 +73,7 @@ export function ProductCard({
   const href = `/products/${product.slug}`;
 
   return (
-    <article className="group flex h-full min-w-0 flex-col rounded-[14px] border border-border bg-white p-2 transition-colors duration-200 hover:border-[#c9d3e3]">
+    <article className="group relative flex h-full min-w-0 flex-col rounded-[14px] border border-border bg-white p-2 transition-colors duration-200 hover:border-[#c9d3e3]">
       <div className={`relative aspect-square overflow-hidden rounded-[10px] ${tint.bg}`}>
         <Link href={href} aria-label={`View ${product.name}`} className="absolute inset-0 block">
           <StoreImage

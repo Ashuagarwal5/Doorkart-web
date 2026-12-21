@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, ShoppingBag, X } from "lucide-react";
 import { useCart } from "./store-provider";
 import { CartLineRow } from "./cart-line";
+import { Presence } from "./transition";
 import { money } from "@/lib/format";
 import { subtotal } from "@/lib/cart";
 
@@ -46,20 +46,16 @@ export function CartDrawer() {
   const items = lines.reduce((n, l) => n + l.quantity, 0);
 
   return (
-    <AnimatePresence>
-      {drawerOpen && (
+    <Presence show={drawerOpen}>
+      {(visible) => (
         <>
-          <motion.div className="fixed inset-0 z-[80] bg-navy/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeCart} aria-hidden="true" />
-          <motion.aside
+          <div className={`fixed inset-0 z-[80] bg-navy/50 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`} onClick={closeCart} aria-hidden="true" />
+          <aside
             ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label="Shopping bag"
-            className="fixed inset-y-0 right-0 z-[90] flex w-[min(440px,100vw)] flex-col bg-white shadow-lift"
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "tween", duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className={`fixed inset-y-0 right-0 z-[90] flex w-[min(440px,100vw)] flex-col bg-white shadow-lift transition-transform duration-200 ease-out ${visible ? "translate-x-0" : "translate-x-full"}`}
           >
             <header className="flex items-center justify-between border-b border-border px-5 py-4">
               <h2 className="font-heading text-xl font-bold text-navy">
@@ -108,9 +104,9 @@ export function CartDrawer() {
                 </footer>
               </>
             )}
-          </motion.aside>
+          </aside>
         </>
       )}
-    </AnimatePresence>
+    </Presence>
   );
 }

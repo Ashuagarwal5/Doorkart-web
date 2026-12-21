@@ -3,11 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
   ChevronDown,
   Heart,
+  Home,
+  LayoutGrid,
   Menu,
   MessageCircle,
   PackageSearch,
@@ -23,6 +24,7 @@ import {
 import { useCart } from "./store-provider";
 import { Brand } from "./brand";
 import { PinPicker } from "./pin-picker";
+import { Presence } from "./transition";
 import { useSession } from "./session";
 import { storeRequest } from "@/lib/client-api";
 import { loadUnoptimized, money, productImage } from "@/lib/format";
@@ -151,9 +153,9 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
   const chip = "rounded-full bg-surface-soft px-4 py-2 text-sm font-medium text-navy hover:bg-blue-tint";
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-[85]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+    <Presence show={open} duration={180}>
+      {(visible) => (
+        <div className={`fixed inset-0 z-[85] transition-opacity duration-150 ${visible ? "opacity-100" : "opacity-0"}`}>
           <div className="absolute inset-0 bg-navy/50" onClick={onClose} aria-hidden="true" />
           <div ref={panel} role="dialog" aria-modal="true" aria-label="Search DoorKart" className="relative max-h-[92svh] overflow-y-auto bg-white pt-4 pb-6 shadow-lift">
             <div className="container max-w-[820px]">
@@ -252,9 +254,9 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </Presence>
   );
 }
 
@@ -329,19 +331,11 @@ function QuerySync({ onQuery }: { onQuery: (value: string) => void }) {
 
 function CountBadge({ count }: { count: number }) {
   return (
-    <AnimatePresence mode="popLayout">
-      {count > 0 && (
-        <motion.span
-          key={count}
-          className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-navy"
-          initial={{ scale: 0.5 }}
-          animate={{ scale: 1 }}
-          aria-hidden="true"
-        >
-          {count > 99 ? "99+" : count}
-        </motion.span>
-      )}
-    </AnimatePresence>
+    count > 0 && (
+      <span key={count} className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] animate-pop place-items-center rounded-full bg-orange px-1 text-[10px] font-bold text-navy" aria-hidden="true">
+        {count > 99 ? "99+" : count}
+      </span>
+    )
   );
 }
 
@@ -572,15 +566,11 @@ export function SiteHeader({
         </div>
 
         {/* Mega menu: every category from the API, grouped under its top-level category. */}
-        <AnimatePresence>
-          {mega && (
-            <motion.div
+        <Presence show={mega} duration={160}>
+          {(visible) => (
+            <div
               id="dk-mega"
-              className="absolute inset-x-0 top-full border-b border-border bg-white shadow-lift max-[900px]:hidden"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className={`absolute inset-x-0 top-full border-b border-border bg-white shadow-lift transition-[opacity,transform] duration-150 ease-out max-[900px]:hidden ${visible ? "translate-y-0 opacity-100" : "-translate-y-1.5 opacity-0"}`}
               onMouseEnter={openMega}
             >
               <div className="container grid grid-cols-[200px_1fr] gap-8 py-6">
@@ -614,28 +604,62 @@ export function SiteHeader({
                 </div>
                 <CategoryList categories={categories} onNavigate={() => setMega(false)} scrollClass="max-h-[min(60vh,420px)]" columns />
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </Presence>
       </header>
 
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} categories={categories} />
 
-      <AnimatePresence>
-        {open && (
+      {/* Phone tab bar, like the DoorKart app: always within thumb reach. */}
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] min-[901px]:hidden" aria-label="Quick links">
+        <ul className="grid h-16 grid-cols-5 text-[11px] font-medium">
+          {[
+            { href: "/", label: "Home", icon: Home, active: pathname === "/" },
+            { href: "/categories", label: "Categories", icon: LayoutGrid, active: pathname.startsWith("/categories") || pathname.startsWith("/shop") },
+          ].map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} aria-current={t.active ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 ${t.active ? "text-blue" : "text-navy"}`}>
+                <t.icon size={21} aria-hidden="true" />
+                {t.label}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={() => setSearchOpen(true)} className="flex h-full w-full flex-col items-center justify-center gap-1 text-navy">
+              <Search size={21} aria-hidden="true" />
+              Search
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={openCart} className="relative flex h-full w-full flex-col items-center justify-center gap-1 text-navy" aria-label={`Bag, ${visibleCount} items`}>
+              <span className="relative">
+                <ShoppingBag size={21} aria-hidden="true" />
+                <CountBadge count={visibleCount} />
+              </span>
+              Bag
+            </button>
+          </li>
+          <li>
+            <Link href={accountHref} aria-current={pathname.startsWith("/account") ? "page" : undefined} className={`flex h-full flex-col items-center justify-center gap-1 ${pathname.startsWith("/account") ? "text-blue" : "text-navy"}`}>
+              <UserRound size={21} aria-hidden="true" />
+              {account ? "Account" : "Sign in"}
+            </Link>
+          </li>
+        </ul>
+      </nav>
+
+      <Presence show={open}>
+        {(visible) => (
           <>
-            <motion.div className="fixed inset-0 z-[70] bg-navy/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} aria-hidden="true" />
-            <motion.div
+            <div className={`fixed inset-0 z-[70] bg-navy/50 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`} onClick={() => setOpen(false)} aria-hidden="true" />
+            <div
               ref={drawer}
               id="dk-mobile-menu"
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="fixed inset-y-0 left-0 z-[75] flex w-[min(360px,90vw)] flex-col bg-white shadow-lift"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "tween", duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className={`fixed inset-y-0 left-0 z-[75] flex w-[min(360px,90vw)] flex-col bg-white shadow-lift transition-transform duration-200 ease-out ${visible ? "translate-x-0" : "-translate-x-full"}`}
             >
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <Link href="/" onClick={() => setOpen(false)} aria-label="DoorKart home">
@@ -669,18 +693,16 @@ export function SiteHeader({
                     <button type="button" aria-expanded={shopOpen} aria-controls="dk-mobile-shop" onClick={() => setShopOpen((v) => !v)} className="flex w-full items-center justify-between py-3.5 text-left">
                       Shop by category <ChevronDown size={18} className={`transition-transform duration-200 ${shopOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                     </button>
-                    <AnimatePresence initial={false}>
-                      {shopOpen && (
-                        <motion.div id="dk-mobile-shop" className="overflow-hidden" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.2 }}>
+                    {shopOpen && (
+                        <div id="dk-mobile-shop" className="animate-fq-open">
                           <div className="pb-3">
                             <Link href="/shop" onClick={() => setOpen(false)} className="mb-2 flex items-center justify-between rounded-full bg-blue px-4 py-2.5 text-sm text-white">
                               Shop all products <ArrowRight size={15} />
                             </Link>
                             <CategoryList categories={categories} onNavigate={() => setOpen(false)} scrollClass="max-h-[42vh]" />
                           </div>
-                        </motion.div>
+                        </div>
                       )}
-                    </AnimatePresence>
                   </li>
                   {hasNew && (
                     <li>
@@ -742,10 +764,10 @@ export function SiteHeader({
                   <ShoppingBag size={17} /> View bag{visibleCount > 0 ? ` (${visibleCount})` : ""}
                 </button>
               </div>
-            </motion.div>
+            </div>
           </>
         )}
-      </AnimatePresence>
+      </Presence>
     </>
   );
 }
