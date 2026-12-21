@@ -138,8 +138,8 @@ function Gallery({ product, media, tint }: { product: Product; media: ProductIma
                   style={i === active ? { transformOrigin: origin } : undefined}
                   src={image.url}
                   alt={image.altText || product.name}
-                  preload={i === 0}
-                  sizes="(max-width: 900px) 100vw, 560px"
+                  eager={i === 0}
+                  sizes="(max-width: 560px) calc(100vw - 32px), (max-width: 900px) calc(100vw - 48px), 560px"
                 />
               )}
             </div>
