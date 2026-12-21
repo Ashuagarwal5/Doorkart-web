@@ -10,6 +10,7 @@ import { useShopInfo } from "./shop-info";
 import { PinPicker } from "./pin-picker";
 import { discountPercent, money } from "@/lib/format";
 import { TINT_CLASS, productTint } from "@/lib/merch";
+import { buyableVariants, lineKey, maxQuantity, minQuantity } from "@/lib/cart";
 import { whatsappLink } from "@/lib/shop";
 import type { Product, ProductImage } from "@/lib/types";
 
@@ -179,29 +180,38 @@ function Accordion({ items }: { items: { title: string; body: string }[] }) {
 export function ProductDetail({ product, demo = false, categoryPath }: { product: Product; demo?: boolean; categoryPath: string }) {
   const router = useRouter();
   const shop = useShopInfo();
-  const [quantity, setQuantity] = useState(1);
+  const packs = buyableVariants(product);
+  // "" = the product on its own; otherwise a pack size (its own price and stock).
+  const [packId, setPackId] = useState("");
+  const pack = packs.find((v) => v.id === packId) || null;
+  const selection = { product, variant: pack };
+  const minQty = minQuantity(selection);
+  const [quantity, setQuantity] = useState(minQty);
   const [added, setAdded] = useState(false);
   const { add, ready, lines, toggleSaved, isSaved } = useCart();
   const media = product.images.length ? product.images : placeholder(product);
-  const inBag = lines.find((l: { product: Product }) => l.product.id === product.id)?.quantity || 0;
-  const available = Math.max(0, Math.min(999, product.availableQuantity) - inBag);
-  const discount = discountPercent(product);
-  const canAdd = ready && product.inStock && available >= quantity;
-  const low = product.inStock && product.availableQuantity <= LOW_STOCK;
+  const inBag = lines.find((l) => l.key === lineKey(product.id, pack?.id))?.quantity || 0;
+  const available = Math.max(0, maxQuantity(selection) - inBag);
+  const price = pack ? pack.sellingPricePaise : product.sellingPricePaise;
+  const mrp = pack ? pack.mrpPaise : product.mrpPaise;
+  const discount = discountPercent({ mrpPaise: mrp, sellingPricePaise: price });
+  const stockLeft = pack ? pack.availableQuantity : product.availableQuantity;
+  const canAdd = ready && product.inStock && stockLeft > 0 && available >= quantity && quantity >= (inBag > 0 ? 1 : minQty);
+  const low = product.inStock && stockLeft > 0 && stockLeft <= LOW_STOCK;
   const saved = ready && isSaved(product.id);
   const tint = TINT_CLASS[productTint(product.category)].bg;
   const label = !product.inStock ? "Sold out" : available === 0 ? "All in your bag" : added ? "Added to bag" : "Add to bag";
 
   const submit = () => {
     if (!canAdd) return;
-    add(product, quantity);
+    add(product, quantity, pack);
     setAdded(true);
-    setQuantity(1);
+    setQuantity(minQty);
     setTimeout(() => setAdded(false), 1800);
   };
   const buyNow = () => {
-    if (canAdd) add(product, quantity);
-    router.push("/cart");
+    if (canAdd) add(product, quantity, pack);
+    router.push("/checkout");
   };
 
   const details = [
@@ -230,19 +240,19 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
           <h1 className="display mt-1 text-[clamp(1.5rem,2.6vw,2.125rem)] font-extrabold text-navy">{product.name}</h1>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="font-heading text-[2rem] leading-none font-extrabold text-navy">{money(product.sellingPricePaise)}</span>
+            <span className="font-heading text-[2rem] leading-none font-extrabold text-navy">{money(price)}</span>
             {discount > 0 && (
               <>
                 <del className="text-lg text-text-muted">
                   <span className="sr-only">MRP </span>
-                  {money(product.mrpPaise)}
+                  {money(mrp)}
                 </del>
                 <span className="rounded-full bg-orange px-2.5 py-0.5 text-sm font-bold text-navy">−{discount}%</span>
               </>
             )}
           </div>
           {discount > 0 && (
-            <p className="mt-1.5 text-sm font-semibold text-orange-text">You save {money(product.mrpPaise - product.sellingPricePaise)} on MRP</p>
+            <p className="mt-1.5 text-sm font-semibold text-orange-text">You save {money(mrp - price)} on MRP</p>
           )}
 
           <p className={`mt-4 inline-flex items-center gap-2 text-sm font-semibold ${!product.inStock ? "text-text-muted" : low ? "text-orange-text" : "text-icon-mint"}`} role="status">
@@ -250,7 +260,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
               "Out of stock"
             ) : (
               <>
-                <Check size={16} aria-hidden="true" /> {low ? `In stock · only ${product.availableQuantity} left` : "In stock"}
+                <Check size={16} aria-hidden="true" /> {low ? `In stock · only ${stockLeft} left` : "In stock"}
               </>
             )}
           </p>
@@ -261,11 +271,38 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
             </p>
           )}
 
+          {packs.length > 0 && product.inStock && (
+            <fieldset className="mt-5">
+              <legend className="mb-2 text-sm font-semibold text-navy">Pack size</legend>
+              <div className="flex flex-wrap gap-2">
+                {[{ id: "", label: "Single", sellingPricePaise: product.sellingPricePaise, availableQuantity: product.availableQuantity }, ...packs].map((v) => (
+                  <button
+                    key={v.id || "single"}
+                    type="button"
+                    aria-pressed={packId === v.id}
+                    disabled={v.availableQuantity <= 0}
+                    onClick={() => {
+                      setPackId(v.id);
+                      setQuantity(minQuantity({ product, variant: packs.find((p) => p.id === v.id) || null }));
+                    }}
+                    className={`rounded-[12px] border px-4 py-2 text-left text-sm ${packId === v.id ? "border-blue bg-blue-tint text-navy ring-1 ring-blue" : "border-border text-navy hover:border-navy"} disabled:opacity-50`}
+                  >
+                    <span className="block font-semibold">{v.label}</span>
+                    <span className="text-text-muted">{money(v.sellingPricePaise)}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {minQty > 1 && product.inStock && (
+            <p className="mt-3 text-sm font-medium text-navy">Minimum order: {product.minOrderQuantity} pieces{pack ? ` (${minQty} ${minQty === 1 ? "pack" : "packs"})` : ""}.</p>
+          )}
+
           {product.inStock ? (
             <>
               <div className="mt-5 flex items-center gap-3 max-[420px]:gap-2">
                 <div className="inline-flex h-12 flex-none items-center overflow-hidden rounded-full border border-border">
-                  <button className="grid h-full w-12 place-items-center text-navy enabled:hover:bg-surface-soft max-[420px]:w-10" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((n) => n - 1)}>
+                  <button className="grid h-full w-12 place-items-center text-navy enabled:hover:bg-surface-soft max-[420px]:w-10" aria-label="Decrease quantity" disabled={quantity <= (inBag > 0 ? 1 : minQty)} onClick={() => setQuantity((n) => n - 1)}>
                     <Minus size={16} />
                   </button>
                   <span className="min-w-8 text-center text-[15px] font-semibold" aria-live="polite" aria-label={`Quantity ${quantity}`}>
@@ -357,12 +394,12 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
       </div>
 
       {/* Sticky add-to-bag bar on phones; shows once the main button has scrolled away. */}
-      {product.inStock && <StickyBar product={product} canAdd={canAdd} label={label} onAdd={submit} quantity={quantity} />}
+      {product.inStock && <StickyBar product={product} price={price} canAdd={canAdd} label={label} onAdd={submit} quantity={quantity} />}
     </>
   );
 }
 
-function StickyBar({ product, canAdd, label, onAdd, quantity }: { product: Product; canAdd: boolean; label: string; onAdd: () => void; quantity: number }) {
+function StickyBar({ product, price, canAdd, label, onAdd, quantity }: { product: Product; price: number; canAdd: boolean; label: string; onAdd: () => void; quantity: number }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const target = document.getElementById("pdp-add");
@@ -383,7 +420,7 @@ function StickyBar({ product, canAdd, label, onAdd, quantity }: { product: Produ
         >
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-navy">{product.name}</p>
-            <p className="text-sm font-bold text-navy">{money(product.sellingPricePaise * quantity)}</p>
+            <p className="text-sm font-bold text-navy">{money(price * quantity)}</p>
           </div>
           <button className="inline-flex h-12 flex-none items-center gap-2 rounded-full bg-blue px-5 text-sm font-semibold text-white disabled:bg-blue-tint disabled:text-blue" disabled={!canAdd} onClick={onAdd}>
             <ShoppingBag size={17} /> {label}

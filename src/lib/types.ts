@@ -16,6 +16,17 @@ export interface CategoryRef {
   path?: string[];
 }
 
+/** A pack size of a product (e.g. "pack of 5"), with its own price and stock. */
+export interface ProductVariant {
+  id: string;
+  label: string;
+  unitsPerPack: number;
+  mrpPaise: number;
+  sellingPricePaise: number;
+  availableQuantity: number;
+  isActive?: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -23,7 +34,9 @@ export interface Product {
   description?: string | null;
   sku?: string | null;
   brand?: string | null;
-  variants?: { id: string; label: string; isActive?: boolean }[];
+  variants?: ProductVariant[];
+  /** Fewest pieces one order may contain (1 = no minimum). */
+  minOrderQuantity?: number;
   mrpPaise: number;
   sellingPricePaise: number;
   isFeatured: boolean;

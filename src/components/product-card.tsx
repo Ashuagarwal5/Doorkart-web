@@ -6,6 +6,7 @@ import { Bell, Check, Heart, ShoppingBag } from "lucide-react";
 import { discountPercent, loadUnoptimized, money, productImage } from "@/lib/format";
 import { TINT_CLASS, productTint } from "@/lib/merch";
 import type { Product } from "@/lib/types";
+import { maxQuantity, minQuantity } from "@/lib/cart";
 import { useCart } from "./store-provider";
 import { useShopInfo } from "./shop-info";
 import { whatsappLink } from "@/lib/shop";
@@ -59,8 +60,10 @@ export function ProductCard({
 }) {
   const { add, ready, lines, toggleSaved, isSaved } = useCart();
   const shop = useShopInfo();
-  const quantity = lines.find((l: { product: Product }) => l.product.id === product.id)?.quantity || 0;
-  const full = quantity >= Math.min(999, product.availableQuantity);
+  const quantity = lines.find((l) => l.key === product.id)?.quantity || 0;
+  const full = quantity >= maxQuantity({ product, variant: null });
+  // The first tap adds the product's minimum order quantity (usually 1).
+  const step = quantity > 0 ? 1 : minQuantity({ product, variant: null });
   const [added, setAdded] = useState(false);
   const discount = discountPercent(product);
   const canAdd = ready && product.inStock && !full;
@@ -131,7 +134,7 @@ export function ProductCard({
               aria-label={full ? `${product.name} is in your bag` : `Add ${product.name} to bag`}
               onClick={() => {
                 if (!canAdd) return;
-                add(product);
+                add(product, step);
                 setAdded(true);
                 setTimeout(() => setAdded(false), 1400);
               }}

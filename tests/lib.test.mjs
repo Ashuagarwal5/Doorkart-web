@@ -74,3 +74,58 @@ test("listing page size stays within the API limit of 50", async () => {
   const { PAGE_SIZE } = await import("../src/lib/merch.ts");
   assert.ok(Number.isInteger(PAGE_SIZE) && PAGE_SIZE > 0 && PAGE_SIZE <= 50);
 });
+
+// ---- Step 3: cart rules and sign-in redirect guard ----
+const cart = await import("../src/lib/cart.ts");
+const { safeNext } = await import("../src/lib/next-path.ts");
+
+const P = (over = {}) => ({ id: "p1", name: "Pens", slug: "pens", sellingPricePaise: 1000, mrpPaise: 1200, availableQuantity: 5, inStock: true, minOrderQuantity: 1, category: { slug: "x", name: "X" }, images: [], ...over });
+const pack = { id: "v1", label: "Pack of 5", unitsPerPack: 5, sellingPricePaise: 4000, mrpPaise: 5000, availableQuantity: 3 };
+const L = (over = {}) => ({ key: "p1", product: P(), variant: null, quantity: 1, ...over });
+
+test("line price, limits and minimums follow the product or its pack", () => {
+  assert.equal(cart.unitPrice(L()), 1000);
+  assert.equal(cart.unitPrice(L({ variant: pack })), 4000);
+  assert.equal(cart.maxQuantity(L({ product: P({ availableQuantity: 500 }) })), 100);
+  assert.equal(cart.maxQuantity(L({ variant: pack })), 3);
+  assert.equal(cart.minQuantity(L({ product: P({ minOrderQuantity: 12 }) })), 12);
+  assert.equal(cart.minQuantity(L({ product: P({ minOrderQuantity: 12 }), variant: pack })), 3);
+  assert.equal(cart.lineKey("p1", "v1"), "p1:v1");
+});
+
+test("packs with no real price are never offered", () => {
+  const product = P({ variants: [pack, { ...pack, id: "v0", sellingPricePaise: 0 }, { ...pack, id: "v2", isActive: false }] });
+  assert.deepEqual(cart.buyableVariants(product).map((v) => v.id), ["v1"]);
+});
+
+test("minimum order quantity counts pieces across single and pack lines", () => {
+  const product = P({ minOrderQuantity: 6 });
+  assert.equal(cart.minimumShortfalls([L({ product, quantity: 1 })]).length, 1);
+  assert.equal(cart.minimumShortfalls([L({ product, quantity: 1 }), L({ key: "p1:v1", product, variant: pack, quantity: 1 })]).length, 0);
+});
+
+test("estimate uses the backend delivery rule", () => {
+  const rule = { deliveryChargePaise: 2000, freeDeliveryThresholdPaise: 40000, minimumOrderPaise: 19900 };
+  const small = cart.estimate([L({ quantity: 2 })], rule);
+  assert.deepEqual([small.subtotalPaise, small.deliveryChargePaise, small.totalPaise, small.minimumShortPaise], [2000, 2000, 4000, 17900]);
+  const big = cart.estimate([L({ product: P({ sellingPricePaise: 40000 }) })], rule);
+  assert.equal(big.deliveryChargePaise, 0);
+  assert.equal(cart.estimate([L()], null).totalPaise, null);
+});
+
+test("revalidation flags price changes, caps stock and marks missing items", () => {
+  const lines = [L({ quantity: 4 }), L({ key: "p2", product: P({ id: "p2" }) })];
+  const { lines: next, changes } = cart.revalidateLines(lines, [P({ sellingPricePaise: 1100, availableQuantity: 2 })]);
+  assert.equal(changes.p1, "price");
+  assert.equal(next[0].quantity, 2);
+  assert.equal(changes.p2, "gone");
+});
+
+test("sign-in redirects only to same-site paths", () => {
+  assert.equal(safeNext("/checkout"), "/checkout");
+  assert.equal(safeNext("https://evil.example"), "/account");
+  assert.equal(safeNext("//evil.example"), "/account");
+  assert.equal(safeNext("/\\evil.example"), "/account");
+  assert.equal(safeNext("/api/auth/logout"), "/account");
+  assert.equal(safeNext(null), "/account");
+});

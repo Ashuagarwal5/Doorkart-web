@@ -1,5 +1,4 @@
 import {
-  apiBase,
   backend,
   normalizeProduct,
   StoreError,
@@ -40,30 +39,5 @@ export async function GET(request, context) {
     return fail(error);
   }
 }
-export async function POST(request, context) {
-  const { path } = await context.params;
-  if (path.join("/") !== "orders") return result({ error: "Not found" }, 404);
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== request.nextUrl.origin)
-    return result({ error: "Please submit checkout from this website." }, 403);
-  if (!apiBase())
-    return result(
-      { error: "Checkout is not open yet. No order has been placed." },
-      503,
-    );
-  try {
-    const body = await request.text();
-    if (body.length > 100000)
-      return result({ error: "This order is too large." }, 413);
-    JSON.parse(body);
-    return result(
-      await backend("/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-      }),
-    );
-  } catch (error) {
-    return fail(error);
-  }
-}
+
+// Orders are placed by signed-in customers through /api/checkout/order (the backend no longer accepts guest orders).

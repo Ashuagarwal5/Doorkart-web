@@ -22,9 +22,14 @@ export function mediaUrl(value: string | null | undefined): string | null {
 
 export class StoreError extends Error {
   status: number;
-  constructor(message: string, status = 502) {
+  /** The backend's error code (e.g. PRICE_CHANGED, OUT_OF_STOCK), when it sent one. */
+  code: string | null;
+  details: unknown;
+  constructor(message: string, status = 502, code: string | null = null, details: unknown = null) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -41,7 +46,7 @@ export async function backend<T = unknown>(path: string, init: RequestInit = {})
   } catch {
     throw new StoreError("We couldn’t reach the store. Please try again.", 503);
   }
-  let body: { success?: boolean; data?: T; error?: { message?: string } };
+  let body: { success?: boolean; data?: T; error?: { message?: string; code?: string; details?: unknown } };
   try {
     body = await response.json();
   } catch {
@@ -51,6 +56,8 @@ export async function backend<T = unknown>(path: string, init: RequestInit = {})
     throw new StoreError(
       body.error?.message || "The store could not complete this request.",
       response.ok ? 502 : response.status,
+      typeof body.error?.code === "string" ? body.error.code : null,
+      body.error?.details ?? null,
     );
   }
   return body.data;
@@ -196,6 +203,28 @@ export async function getReviews(productId: string): Promise<ReviewPage | null> 
   try {
     const page = await loadReviews(productId);
     return page && page.enabled !== false ? page : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface AuthConfig {
+  emailEnabled: boolean;
+  google: { enabled: boolean; webClientId: string | null };
+  otp: { expiresInSeconds: number; resendInSeconds: number; maxAttempts: number };
+}
+
+async function loadAuthConfig(): Promise<AuthConfig> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  return backend<AuthConfig>("/auth/config");
+}
+
+/** Which sign-in methods the shop has switched on (GET /auth/config). Null when unavailable. */
+export async function getAuthConfig(): Promise<AuthConfig | null> {
+  if (!apiBase()) return null;
+  try {
+    return await loadAuthConfig();
   } catch {
     return null;
   }

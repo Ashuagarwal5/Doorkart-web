@@ -1,4 +1,4 @@
-export const PENDING_KEY = "doorkart.web.pending-order.v1";
+// Guest orders placed before sign-in was required, kept on this device for the tracking page.
 const TRACKED_KEY = "doorkart.web.tracked-orders.v1";
 export function readTracked() {
   try {
@@ -15,39 +15,5 @@ export function readTracked() {
       : [];
   } catch {
     return [];
-  }
-}
-export function saveOrder(order) {
-  // Session receipt remains available even if persistent storage is blocked.
-  sessionStorage.setItem("doorkart.web.receipt", JSON.stringify(order));
-  try {
-    localStorage.setItem(
-      TRACKED_KEY,
-      JSON.stringify(
-        [
-          {
-            orderNumber: order.orderNumber,
-            trackingToken: order.trackingToken,
-          },
-          ...readTracked().filter((t) => t.orderNumber !== order.orderNumber),
-        ].slice(0, 50),
-      ),
-    );
-  } catch {
-    /* Receipt still holds the token for this tab. */
-  }
-}
-export function readPending() {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "null");
-    return value &&
-      typeof value.clientRequestId === "string" &&
-      Array.isArray(value.items) &&
-      value.customer &&
-      value.address
-      ? value
-      : null;
-  } catch {
-    return null;
   }
 }

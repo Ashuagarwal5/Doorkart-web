@@ -23,6 +23,7 @@ import {
 import { useCart } from "./store-provider";
 import { Brand } from "./brand";
 import { PinPicker } from "./pin-picker";
+import { useSession } from "./session";
 import { storeRequest } from "@/lib/client-api";
 import { loadUnoptimized, money, productImage } from "@/lib/format";
 import { toShopInfo, whatsappLink } from "@/lib/shop";
@@ -359,6 +360,9 @@ export function SiteHeader({
   const [queryString, setQueryString] = useState("");
   const query = new URLSearchParams(queryString);
   const { count, openCart, saved } = useCart();
+  const { account } = useSession();
+  const accountHref = account ? "/account" : "/signin";
+  const accountName = account ? account.fullName?.split(" ")[0] || "Account" : null;
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -517,8 +521,9 @@ export function SiteHeader({
               <Heart size={20} />
               <CountBadge count={savedCount} />
             </Link>
-            <Link className={`${iconButton} max-[760px]:hidden`} href="/signin" aria-label="Account">
+            <Link className={`${iconButton} max-[760px]:hidden`} href={accountHref} aria-label={account ? `Your account (${accountName})` : "Sign in"}>
               <UserRound size={20} />
+              {account && <span className="absolute right-1.5 bottom-1.5 size-2.5 rounded-full border-2 border-white bg-icon-mint" aria-hidden="true" />}
             </Link>
             <button className={iconButton} aria-label={`Open shopping bag, ${visibleCount} items`} onClick={openCart}>
               <ShoppingBag size={20} />
@@ -714,8 +719,8 @@ export function SiteHeader({
                     </Link>
                   </li>
                   <li>
-                    <Link href="/signin" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-surface-soft">
-                      <UserRound size={18} /> Sign in
+                    <Link href={accountHref} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-surface-soft">
+                      <UserRound size={18} /> {account ? `Your account (${accountName})` : "Sign in"}
                     </Link>
                   </li>
                   <li>
