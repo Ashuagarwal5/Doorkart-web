@@ -1,0 +1,395 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, Plus, ShoppingBag, Store, Wallet, X, Zap } from "lucide-react";
+import { StoreImage } from "./product-card";
+import { useCart } from "./store-provider";
+import { useShopInfo } from "./shop-info";
+import { PinPicker } from "./pin-picker";
+import { discountPercent, money } from "@/lib/format";
+import { TINT_CLASS, productTint } from "@/lib/merch";
+import { whatsappLink } from "@/lib/shop";
+import type { Product, ProductImage } from "@/lib/types";
+
+const LOW_STOCK = 5;
+const placeholder = (product: Product): ProductImage[] => [{ url: "/assets/product-placeholder.svg", altText: product.name, mediaType: "IMAGE" }];
+
+function Lightbox({ media, index, onIndex, onClose, name }: { media: ProductImage[]; index: number; onIndex: (i: number) => void; onClose: () => void; name: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    ref.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onIndex((index + 1) % media.length);
+      if (e.key === "ArrowLeft") onIndex((index - 1 + media.length) % media.length);
+      if (e.key === "Tab" && ref.current) {
+        const items = [...ref.current.querySelectorAll<HTMLElement>("button")];
+        if (e.shiftKey && document.activeElement === items[0]) {
+          e.preventDefault();
+          items.at(-1)?.focus();
+        } else if (!e.shiftKey && document.activeElement === items.at(-1)) {
+          e.preventDefault();
+          items[0].focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [index, media.length, onClose, onIndex]);
+  const item = media[index];
+  return (
+    <motion.div ref={ref} role="dialog" aria-modal="true" aria-label={`${name} images`} className="fixed inset-0 z-[95] flex flex-col bg-navy/95" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="flex items-center justify-between px-5 py-4 text-white">
+        <span className="text-sm">
+          {index + 1} / {media.length}
+        </span>
+        <button data-autofocus onClick={onClose} aria-label="Close image viewer" className="grid size-11 place-items-center rounded-full hover:bg-white/15">
+          <X size={24} />
+        </button>
+      </div>
+      <div className="relative flex-1" onClick={onClose}>
+        {item.mediaType !== "VIDEO" && <StoreImage key={item.url} className="object-contain p-4" src={item.url} alt={item.altText || name} sizes="100vw" />}
+      </div>
+      {media.length > 1 && (
+        <>
+          <button onClick={() => onIndex((index - 1 + media.length) % media.length)} aria-label="Previous image" className="absolute top-1/2 left-3 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30">
+            <ChevronLeft size={24} />
+          </button>
+          <button onClick={() => onIndex((index + 1) % media.length)} aria-label="Next image" className="absolute top-1/2 right-3 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30">
+            <ChevronRight size={24} />
+          </button>
+        </>
+      )}
+    </motion.div>
+  );
+}
+
+function Gallery({ product, media, tint }: { product: Product; media: ProductImage[]; tint: string }) {
+  const [active, setActive] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
+  const [origin, setOrigin] = useState("50% 50%");
+  const track = useRef<HTMLDivElement>(null);
+  const current = media[active];
+
+  const go = (i: number) => {
+    setActive(i);
+    const el = track.current;
+    if (el) el.scrollTo({ left: el.clientWidth * i, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  // Keep the thumbnail state in sync while swiping on touch screens.
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== active) setActive(i);
+  };
+
+  return (
+    <div className={media.length > 1 ? "grid grid-cols-[72px_1fr] gap-3 max-[760px]:block" : ""}>
+      {media.length > 1 && (
+        <div className="flex flex-col gap-2.5 max-[760px]:order-2 max-[760px]:mt-3 max-[760px]:flex-row max-[760px]:overflow-x-auto max-[760px]:no-scrollbar" role="group" aria-label="Product images">
+          {media.map((image, i) => (
+            <button
+              key={`${image.url}-${i}`}
+              onClick={() => go(i)}
+              className={`relative aspect-square w-[72px] flex-none overflow-hidden rounded-[10px] text-xs ${tint} ${active === i ? "ring-2 ring-blue ring-offset-2" : "opacity-75 hover:opacity-100"}`}
+              aria-label={`Show ${image.mediaType === "VIDEO" ? "video" : "image"} ${i + 1} of ${media.length}`}
+              aria-pressed={active === i}
+            >
+              {image.mediaType === "VIDEO" ? "Video" : <StoreImage className="object-contain p-1.5 mix-blend-multiply" src={image.url} alt="" sizes="72px" />}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="relative">
+        {/* Desktop: hover zoom on the active image. Mobile: swipe through all images. */}
+        <div
+          ref={track}
+          onScroll={onScroll}
+          className={`flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[14px] no-scrollbar min-[761px]:overflow-hidden ${tint}`}
+        >
+          {media.map((image, i) => (
+            <div
+              key={`${image.url}-${i}`}
+              className={`relative size-full flex-none snap-center ${i !== active ? "max-[760px]:block min-[761px]:hidden" : ""}`}
+              onMouseMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
+              }}
+              onMouseEnter={() => setZoom(true)}
+              onMouseLeave={() => setZoom(false)}
+            >
+              {image.mediaType === "VIDEO" ? (
+                <video className="absolute size-full object-contain" src={image.url} controls playsInline aria-label={image.altText || product.name} />
+              ) : (
+                <StoreImage
+                  className={`object-contain p-[7%] mix-blend-multiply transition-transform duration-200 ease-out ${i === active && zoom ? "scale-[1.8] min-[761px]:cursor-zoom-in" : ""}`}
+                  style={i === active ? { transformOrigin: origin } : undefined}
+                  src={image.url}
+                  alt={image.altText || product.name}
+                  preload={i === 0}
+                  sizes="(max-width: 900px) 100vw, 560px"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+        {current.mediaType !== "VIDEO" && (
+          <button type="button" onClick={() => setLightbox(true)} className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-white text-navy hover:bg-blue hover:text-white" aria-label="Open fullscreen image viewer">
+            <Maximize2 size={18} />
+          </button>
+        )}
+        {media.length > 1 && (
+          <span className="absolute right-4 bottom-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-navy min-[761px]:hidden" aria-hidden="true">
+            {active + 1} / {media.length}
+          </span>
+        )}
+      </div>
+      <AnimatePresence>{lightbox && <Lightbox media={media} index={active} onIndex={go} onClose={() => setLightbox(false)} name={product.name} />}</AnimatePresence>
+    </div>
+  );
+}
+
+function Accordion({ items }: { items: { title: string; body: string }[] }) {
+  return (
+    <div className="divide-y divide-border border-y border-border">
+      {items.map((item, i) => (
+        <details key={item.title} className="group" name="pdp-info" open={i === 0}>
+          <summary className="flex list-none items-center justify-between gap-4 py-3.5 font-heading text-[15px] font-bold text-navy [&::-webkit-details-marker]:hidden">
+            {item.title}
+            <Plus size={18} className="flex-none text-blue transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+          </summary>
+          <div className="pb-4 text-[15px] leading-[1.7] whitespace-pre-line text-text-muted group-open:animate-fq-open">{item.body}</div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+export function ProductDetail({ product, demo = false, categoryPath }: { product: Product; demo?: boolean; categoryPath: string }) {
+  const router = useRouter();
+  const shop = useShopInfo();
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+  const { add, ready, lines, toggleSaved, isSaved } = useCart();
+  const media = product.images.length ? product.images : placeholder(product);
+  const inBag = lines.find((l: { product: Product }) => l.product.id === product.id)?.quantity || 0;
+  const available = Math.max(0, Math.min(999, product.availableQuantity) - inBag);
+  const discount = discountPercent(product);
+  const canAdd = ready && product.inStock && available >= quantity;
+  const low = product.inStock && product.availableQuantity <= LOW_STOCK;
+  const saved = ready && isSaved(product.id);
+  const tint = TINT_CLASS[productTint(product.category)].bg;
+  const label = !product.inStock ? "Sold out" : available === 0 ? "All in your bag" : added ? "Added to bag" : "Add to bag";
+
+  const submit = () => {
+    if (!canAdd) return;
+    add(product, quantity);
+    setAdded(true);
+    setQuantity(1);
+    setTimeout(() => setAdded(false), 1800);
+  };
+  const buyNow = () => {
+    if (canAdd) add(product, quantity);
+    router.push("/cart");
+  };
+
+  const details = [
+    product.brand && `Brand: ${product.brand}`,
+    `Category: ${categoryPath}`,
+    product.sku && `Product code: ${product.sku}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const info = [
+    ...(product.description ? [{ title: "Description", body: product.description }] : []),
+    { title: "Details", body: details },
+    {
+      title: "Delivery & payment",
+      body: "Cash on Delivery: pay in cash when the order arrives. We deliver from our own shop to nearby areas; whether we deliver to your address, and the delivery charge, are confirmed at checkout before you place the order.",
+    },
+  ];
+
+  return (
+    <>
+      <div className="grid grid-cols-[1.05fr_1fr] items-start gap-12 max-[1050px]:gap-8 max-[900px]:grid-cols-1 max-[900px]:gap-6">
+        <Gallery product={product} media={media} tint={tint} />
+
+        <div className="min-[901px]:sticky min-[901px]:top-36">
+          {product.brand && <p className="text-sm font-semibold text-blue">{product.brand}</p>}
+          <h1 className="display mt-1 text-[clamp(1.5rem,2.6vw,2.125rem)] font-extrabold text-navy">{product.name}</h1>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="font-heading text-[2rem] leading-none font-extrabold text-navy">{money(product.sellingPricePaise)}</span>
+            {discount > 0 && (
+              <>
+                <del className="text-lg text-text-muted">
+                  <span className="sr-only">MRP </span>
+                  {money(product.mrpPaise)}
+                </del>
+                <span className="rounded-full bg-orange px-2.5 py-0.5 text-sm font-bold text-navy">−{discount}%</span>
+              </>
+            )}
+          </div>
+          {discount > 0 && (
+            <p className="mt-1.5 text-sm font-semibold text-orange-text">You save {money(product.mrpPaise - product.sellingPricePaise)} on MRP</p>
+          )}
+
+          <p className={`mt-4 inline-flex items-center gap-2 text-sm font-semibold ${!product.inStock ? "text-text-muted" : low ? "text-orange-text" : "text-icon-mint"}`} role="status">
+            {!product.inStock ? (
+              "Out of stock"
+            ) : (
+              <>
+                <Check size={16} aria-hidden="true" /> {low ? `In stock · only ${product.availableQuantity} left` : "In stock"}
+              </>
+            )}
+          </p>
+
+          {demo && (
+            <p className="mt-4 rounded-[12px] border border-orange/30 bg-orange-tint px-4 py-3 text-sm">
+              Sample product and price. You can try the bag; purchases aren’t available yet.
+            </p>
+          )}
+
+          {product.inStock ? (
+            <>
+              <div className="mt-5 flex items-center gap-3 max-[420px]:gap-2">
+                <div className="inline-flex h-12 flex-none items-center overflow-hidden rounded-full border border-border">
+                  <button className="grid h-full w-12 place-items-center text-navy enabled:hover:bg-surface-soft max-[420px]:w-10" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((n) => n - 1)}>
+                    <Minus size={16} />
+                  </button>
+                  <span className="min-w-8 text-center text-[15px] font-semibold" aria-live="polite" aria-label={`Quantity ${quantity}`}>
+                    {quantity}
+                  </span>
+                  <button className="grid h-full w-12 place-items-center text-navy enabled:hover:bg-surface-soft max-[420px]:w-10" aria-label="Increase quantity" disabled={quantity >= available} onClick={() => setQuantity((n) => n + 1)}>
+                    <Plus size={16} />
+                  </button>
+                </div>
+                <button
+                  id="pdp-add"
+                  className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-blue px-6 text-[15px] font-semibold whitespace-nowrap text-white transition-colors enabled:hover:bg-blue-hover disabled:bg-blue-tint disabled:text-blue disabled:opacity-100 max-[420px]:px-3 max-[420px]:text-sm"
+                  disabled={ready && !canAdd}
+                  onClick={submit}
+                  suppressHydrationWarning
+                >
+                  {added ? <Check size={18} /> : <ShoppingBag size={18} />} {label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSaved(product)}
+                  aria-pressed={saved}
+                  aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+                  suppressHydrationWarning
+                  className="grid size-12 flex-none place-items-center rounded-full border border-border text-navy hover:border-navy"
+                >
+                  <Heart size={19} className={saved ? "fill-orange text-orange" : ""} />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={buyNow}
+                disabled={ready && available === 0 && inBag === 0}
+                className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange text-[15px] font-semibold text-navy transition-colors enabled:hover:bg-orange-hover"
+                suppressHydrationWarning
+              >
+                <Zap size={17} aria-hidden="true" /> Buy now
+              </button>
+            </>
+          ) : (
+            <div className="mt-5 flex gap-3">
+              <a
+                href={whatsappLink(shop.whatsapp, `Hi DoorKart, please tell me when "${product.name}" is back in stock.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-navy text-[15px] font-semibold text-white hover:bg-blue"
+              >
+                <Bell size={17} aria-hidden="true" /> Notify me on WhatsApp
+              </a>
+              <button type="button" onClick={() => toggleSaved(product)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} suppressHydrationWarning className="grid size-12 flex-none place-items-center rounded-full border border-border text-navy hover:border-navy">
+                <Heart size={19} className={saved ? "fill-orange text-orange" : ""} />
+              </button>
+            </div>
+          )}
+          {inBag > 0 && (
+            <Link className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue hover:underline" href="/cart">
+              {inBag} in your bag · View bag <ArrowRight size={15} />
+            </Link>
+          )}
+
+          <div className="mt-6 grid gap-3 rounded-[14px] bg-surface-soft p-4 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-semibold text-navy">Check delivery to your area</span>
+              <PinPicker compact />
+            </div>
+            <ul className="grid gap-2.5 border-t border-border pt-3 text-text">
+              <li className="flex items-start gap-3">
+                <Wallet size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" /> Cash on Delivery: pay when it arrives.
+              </li>
+              <li className="flex items-start gap-3">
+                <Store size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" /> Sold and delivered by our own shop.
+              </li>
+              <li className="flex items-start gap-3">
+                <MessageCircle size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
+                <span>
+                  Questions about this item?{" "}
+                  <a className="font-semibold text-blue hover:underline" href={whatsappLink(shop.whatsapp, `Hi DoorKart, I have a question about "${product.name}".`)} target="_blank" rel="noopener noreferrer">
+                    Ask on WhatsApp
+                  </a>
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="mt-6">
+            <Accordion items={info} />
+          </div>
+        </div>
+      </div>
+
+      {/* Sticky add-to-bag bar on phones; shows once the main button has scrolled away. */}
+      {product.inStock && <StickyBar product={product} canAdd={canAdd} label={label} onAdd={submit} quantity={quantity} />}
+    </>
+  );
+}
+
+function StickyBar({ product, canAdd, label, onAdd, quantity }: { product: Product; canAdd: boolean; label: string; onAdd: () => void; quantity: number }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const target = document.getElementById("pdp-add");
+    if (!target) return;
+    const observer = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border bg-white px-4 py-3 min-[901px]:hidden"
+          initial={{ y: "100%" }}
+          animate={{ y: 0 }}
+          exit={{ y: "100%" }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-navy">{product.name}</p>
+            <p className="text-sm font-bold text-navy">{money(product.sellingPricePaise * quantity)}</p>
+          </div>
+          <button className="inline-flex h-12 flex-none items-center gap-2 rounded-full bg-blue px-5 text-sm font-semibold text-white disabled:bg-blue-tint disabled:text-blue" disabled={!canAdd} onClick={onAdd}>
+            <ShoppingBag size={17} /> {label}
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

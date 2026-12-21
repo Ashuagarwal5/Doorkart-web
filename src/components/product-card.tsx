@@ -127,9 +127,10 @@ export function ProductCard({
               type="button"
               suppressHydrationWarning
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-blue text-[13px] font-semibold text-white transition-colors duration-200 enabled:hover:bg-blue-hover enabled:active:scale-[0.98] disabled:bg-blue-tint disabled:text-blue disabled:opacity-100"
-              disabled={!canAdd}
+              disabled={ready && !canAdd}
               aria-label={full ? `${product.name} is in your bag` : `Add ${product.name} to bag`}
               onClick={() => {
+                if (!canAdd) return;
                 add(product);
                 setAdded(true);
                 setTimeout(() => setAdded(false), 1400);

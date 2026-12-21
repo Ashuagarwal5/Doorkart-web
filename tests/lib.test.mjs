@@ -69,3 +69,8 @@ test("shop info falls back to the documented contact and builds WhatsApp links",
   assert.equal(toShopInfo({ phone: "9000000000", whatsapp: null }).whatsapp, "9000000000");
   assert.equal(whatsappLink("95216 80015", "Hi & bye"), "https://wa.me/919521680015?text=Hi%20%26%20bye");
 });
+
+test("listing page size stays within the API limit of 50", async () => {
+  const { PAGE_SIZE } = await import("../src/lib/merch.ts");
+  assert.ok(Number.isInteger(PAGE_SIZE) && PAGE_SIZE > 0 && PAGE_SIZE <= 50);
+});

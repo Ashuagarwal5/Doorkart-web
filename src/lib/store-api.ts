@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { sampleCategories as demoCategories, sampleProducts as demoProducts } from "./sample-catalog";
 import { categoryLabel, isHiddenCategory } from "./labels";
-import type { Catalog, Category, Product, ProductPage, Shop } from "./types";
+import type { Catalog, Category, Product, ProductPage, ReviewPage, Shop } from "./types";
 
 // Isolated preview data (JS module with loosely inferred types), used only when no API is configured.
 const sampleCategories = demoCategories as unknown as Category[];
@@ -64,42 +64,49 @@ export const normalizeProduct = (p: Product): Product => ({
 
 const visibleCategories = (list: Category[]) => list.filter((c) => !isHiddenCategory(c.slug));
 
-export async function getCatalog(): Promise<Catalog> {
+// Caching rule: the cached ("use cache") functions below THROW when the store fails, because a thrown error is
+// not stored in the cache. The exported wrappers catch it and return a fallback. This way a short API outage is
+// shown only while it lasts, instead of being cached for minutes as an empty or failed result.
+
+async function loadCatalog(): Promise<Catalog> {
   "use cache";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
-  if (!apiBase())
-    return { categories: sampleCategories, products: sampleProducts, demo: true, error: null, shop: null };
+  const [categories, page, shop] = await Promise.all([
+    backend<Category[]>("/categories"),
+    backend<ProductPage>("/products?limit=50&sort=newest"),
+    backend<Shop>("/shop").catch(() => null),
+  ]);
+  // Development-only QA aid: MOCK_CATEGORIES=40 appends fake categories (never in production builds).
+  const mockCount = Number(process.env.MOCK_CATEGORIES);
+  const mock: Category[] =
+    process.env.NODE_ENV !== "production" && mockCount > 0
+      ? Array.from({ length: Math.min(mockCount, 60) }, (_, i) => ({
+          id: `mock-${i}`,
+          name: `Mock Category ${String(i + 1).padStart(2, "0")}${i % 7 === 0 ? " Gifts & Accessories" : ""}`,
+          slug: `mock-category-${i + 1}`,
+          description: null,
+          imageUrl: null,
+          displayOrder: 99,
+          parentId: null,
+        }))
+      : [];
+  return {
+    categories: visibleCategories([...categories, ...mock]).map((c) => ({
+      ...c,
+      name: categoryLabel(c.slug, c.name),
+      imageUrl: mediaUrl(c.imageUrl),
+    })),
+    products: page.items.filter((p) => !isHiddenCategory(p.category.slug)).map(normalizeProduct),
+    demo: false,
+    error: null,
+    shop,
+  };
+}
+
+export async function getCatalog(): Promise<Catalog> {
+  if (!apiBase()) return { categories: sampleCategories, products: sampleProducts, demo: true, error: null, shop: null };
   try {
-    const [categories, page, shop] = await Promise.all([
-      backend<Category[]>("/categories"),
-      backend<ProductPage>("/products?limit=50&sort=newest"),
-      backend<Shop>("/shop").catch(() => null),
-    ]);
-    // Development-only QA aid: MOCK_CATEGORIES=40 appends fake categories (never in production builds).
-    const mockCount = Number(process.env.MOCK_CATEGORIES);
-    const mock: Category[] =
-      process.env.NODE_ENV !== "production" && mockCount > 0
-        ? Array.from({ length: Math.min(mockCount, 60) }, (_, i) => ({
-            id: `mock-${i}`,
-            name: `Mock Category ${String(i + 1).padStart(2, "0")}${i % 7 === 0 ? " Gifts & Accessories" : ""}`,
-            slug: `mock-category-${i + 1}`,
-            description: null,
-            imageUrl: null,
-            displayOrder: 99,
-            parentId: null,
-          }))
-        : [];
-    return {
-      categories: visibleCategories([...categories, ...mock]).map((c) => ({
-        ...c,
-        name: categoryLabel(c.slug, c.name),
-        imageUrl: mediaUrl(c.imageUrl),
-      })),
-      products: page.items.filter((p) => !isHiddenCategory(p.category.slug)).map(normalizeProduct),
-      demo: false,
-      error: null,
-      shop,
-    };
+    return await loadCatalog();
   } catch (error) {
     return {
       categories: [],
@@ -111,7 +118,14 @@ export async function getCatalog(): Promise<Catalog> {
   }
 }
 
-const LIST_KEYS = new Set(["page", "limit", "category", "featured", "new", "sort", "minPrice", "maxPrice", "inStock", "search"]);
+const LIST_KEYS = new Set(["page", "limit", "category", "featured", "new", "sort", "minPrice", "maxPrice", "inStock", "search", "brand"]);
+
+async function loadProductPage(query: string): Promise<ProductPage> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  const page = await backend<ProductPage>(`/products?${query}`);
+  return { ...page, items: page.items.map(normalizeProduct) };
+}
 
 /**
  * One page of GET /products, cached like the catalogue. Used for the first, unfiltered page of the shop and
@@ -119,36 +133,70 @@ const LIST_KEYS = new Set(["page", "limit", "category", "featured", "new", "sort
  * Returns null when the store is not connected or the request fails; callers then fall back to the client.
  */
 export async function getProductPage(params: Record<string, string>): Promise<ProductPage | null> {
-  "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
   if (!apiBase()) return null;
   const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (LIST_KEYS.has(key) && value) query.set(key, value);
+  for (const [key, value] of Object.entries(params).sort()) if (LIST_KEYS.has(key) && value) query.set(key, value);
   try {
-    const page = await backend<ProductPage>(`/products?${query}`);
-    return { ...page, items: page.items.map(normalizeProduct) };
+    return await loadProductPage(query.toString());
   } catch {
     return null;
   }
 }
 
-export async function getProduct(slug: string) {
+// null = no such (active) product; other failures throw so they are not cached.
+async function loadProduct(slug: string): Promise<Product | null> {
   "use cache";
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
-  if (!apiBase())
-    return { product: sampleProducts.find((p) => p.slug === slug) || null, error: null, demo: true };
   try {
-    return {
-      product: normalizeProduct(await backend<Product>(`/products/${encodeURIComponent(slug)}`)),
-      error: null,
-      demo: false,
-    };
+    return normalizeProduct(await backend<Product>(`/products/${encodeURIComponent(slug)}`));
   } catch (error) {
-    return {
-      product: null,
-      error:
-        error instanceof StoreError && error.status === 404 ? null : "This product couldn’t be loaded. Please try again.",
-      demo: false,
-    };
+    if (error instanceof StoreError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function getProduct(slug: string): Promise<{ product: Product | null; error: string | null; demo: boolean }> {
+  if (!apiBase()) return { product: sampleProducts.find((p) => p.slug === slug) || null, error: null, demo: true };
+  try {
+    return { product: await loadProduct(slug), error: null, demo: false };
+  } catch {
+    return { product: null, error: "This product couldn’t be loaded. Please try again.", demo: false };
+  }
+}
+
+async function loadBrands(): Promise<string[]> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  const brands = await backend<string[]>("/brands");
+  return Array.isArray(brands) ? brands.filter((b) => typeof b === "string" && b.trim()) : [];
+}
+
+/** Brand names from GET /brands, for the listing filter. Empty when the store is not connected. */
+export async function getBrands(): Promise<string[]> {
+  if (!apiBase()) return [];
+  try {
+    return await loadBrands();
+  } catch {
+    return [];
+  }
+}
+
+async function loadReviews(productId: string): Promise<ReviewPage> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  return backend<ReviewPage>(`/products/${encodeURIComponent(productId)}/reviews?limit=6&sort=recent`);
+}
+
+/**
+ * Published reviews for a product (GET /products/:id/reviews). Shown exactly as the API returns them;
+ * null when reviews are switched off or the request fails, so the page simply leaves the section out.
+ */
+export async function getReviews(productId: string): Promise<ReviewPage | null> {
+  if (!apiBase()) return null;
+  try {
+    const page = await loadReviews(productId);
+    return page && page.enabled !== false ? page : null;
+  } catch {
+    return null;
   }
 }

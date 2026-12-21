@@ -4,6 +4,9 @@
 import { discountPercent } from "./format.js";
 import type { Category, CategoryRef, Product } from "./types";
 
+// Products per listing page (shop and category pages; the API allows up to 50).
+export const PAGE_SIZE = 24;
+
 export type Tint = "peach" | "sky" | "yellow" | "mint" | "lilac" | "pink";
 
 // Full class strings so Tailwind can see them.

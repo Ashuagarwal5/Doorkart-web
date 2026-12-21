@@ -21,7 +21,9 @@ export interface Product {
   name: string;
   slug: string;
   description?: string | null;
+  sku?: string | null;
   brand?: string | null;
+  variants?: { id: string; label: string; isActive?: boolean }[];
   mrpPaise: number;
   sellingPricePaise: number;
   isFeatured: boolean;
@@ -71,4 +73,23 @@ export interface Catalog {
   demo: boolean;
   error: string | null;
   shop: Shop | null;
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  title?: string | null;
+  content?: string | null;
+  reviewerName?: string | null;
+  origin?: "CUSTOMER" | "ADMIN_ENTERED" | "IMPORTED";
+  sourceLabel?: string | null;
+  verifiedPurchase?: boolean;
+  createdAt: string;
+}
+
+export interface ReviewPage {
+  enabled: boolean;
+  summary: { average: number; count: number; distribution: { rating: number; count: number }[] };
+  items: Review[];
+  pagination: Pagination;
 }
