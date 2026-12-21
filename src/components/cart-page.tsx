@@ -1,13 +1,94 @@
-'use client';
-import Link from 'next/link';
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { useCart } from './store-provider';
-import { StoreImage } from './product-card';
-import { money, productImage } from '@/lib/format';
-export function CartPage({ demo }: { demo: boolean }) {
-  const { lines, ready, storageError, update, remove } = useCart();
-  if (!ready) return <p className="page-loading">Opening your bag…</p>;
-  if (!lines.length) return <div className="empty-state big-empty"><ShoppingBag size={54} strokeWidth={1} /><span className="eyebrow">A LITTLE ROOM FOR SOMETHING GOOD</span><h1>Your bag is waiting.</h1><p>Let’s find your next favourite.</p><Link href="/shop" className="button">Explore the collection <ArrowRight size={18} /></Link></div>;
-  const subtotal = lines.reduce((n, l) => n + l.quantity * l.product.sellingPricePaise, 0);
-  return <><div className="page-heading"><span className="eyebrow">YOUR GOOD FINDS, ALL TOGETHER</span><h1>In the <em>bag.</em></h1><p>A little closer to your next favourite.</p></div>{demo && <p className="notice">This bag contains sample products. Checkout will open when the live store is connected.</p>}{storageError && <p className="notice error-notice">Your browser couldn’t save this bag. It may be lost when you leave this page.</p>}<div className="cart-layout"><div className="cart-lines">{lines.map(({ product, quantity }) => <article className="cart-line" key={product.id}><Link className="cart-image" href={`/products/${product.slug}`}><StoreImage src={productImage(product)} alt={product.name} sizes="120px" /></Link><div className="cart-line-info"><span className="product-category">{product.category.name}</span><h2><Link href={`/products/${product.slug}`}>{product.name}</Link></h2><p>{money(product.sellingPricePaise)} each</p><div className="quantity-control"><button aria-label={`Decrease ${product.name} quantity`} disabled={quantity <= 1} onClick={() => update(product.id, quantity - 1)}><Minus size={15} /></button><span>{quantity}</span><button aria-label={`Increase ${product.name} quantity`} disabled={quantity >= Math.min(999, product.availableQuantity)} onClick={() => update(product.id, quantity + 1)}><Plus size={15} /></button></div></div><div className="cart-line-end"><strong>{money(product.sellingPricePaise * quantity)}</strong><button className="remove-button" aria-label={`Remove ${product.name}`} onClick={() => remove(product.id)}><Trash2 size={16} /><span>Remove</span></button></div></article>)}</div><aside className="order-summary"><h2>A little overview</h2><div className="summary-row"><span>Items subtotal</span><strong>{money(subtotal)}</strong></div><div className="summary-row"><span>Delivery</span><span>Checked at checkout</span></div><div className="summary-row total"><span>Estimated subtotal</span><strong>{money(subtotal)}</strong></div><p className="summary-note">Final prices, stock, delivery charges, and total are validated by the store when you place your order.</p><Link className="button full-width" href="/checkout">Continue to checkout <ArrowRight size={18} /></Link><Link className="continue-link" href="/shop">A little more exploring?</Link><p className="cod-note">Cash on Delivery only. No online payment.</p></aside></div></>;
+"use client";
+import Link from "next/link";
+import { ArrowRight, RefreshCw, ShoppingBag } from "lucide-react";
+import { useCart } from "./store-provider";
+import { useCartCheck } from "./cart-check";
+import { CartLineRow } from "./cart-line";
+import { money } from "@/lib/format";
+import { minimumShortfalls, subtotal } from "@/lib/cart";
+
+export function CartPage({ demo = false }: { demo?: boolean }) {
+  const { lines, ready, storageError } = useCart();
+  const { status, changes, check } = useCartCheck();
+  if (!ready) return <div className="h-64 animate-pulse rounded-[14px] bg-surface-soft" role="status" aria-label="Opening your bag" />;
+  if (!lines.length)
+    return (
+      <div className="flex min-h-[45vh] flex-col items-center justify-center gap-4 text-center">
+        <ShoppingBag size={52} strokeWidth={1.1} className="text-blue/60" />
+        <h1 className="display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold text-navy">Your bag is empty.</h1>
+        <p className="text-[15px] text-text-muted">Let’s find something worth bringing home.</p>
+        <Link href="/shop" className="inline-flex h-12 items-center gap-2 rounded-full bg-orange px-7 text-[15px] font-semibold text-navy hover:bg-orange-hover">
+          Start shopping <ArrowRight size={17} />
+        </Link>
+      </div>
+    );
+  const items = lines.reduce((n, l) => n + l.quantity, 0);
+  const blocked = Object.values(changes).includes("gone");
+  const short = minimumShortfalls(lines);
+  return (
+    <>
+      <h1 className="display text-[clamp(1.875rem,3.4vw,2.5rem)] font-extrabold text-navy">
+        Your bag <span className="font-sans text-base font-medium text-text-muted">({items} {items === 1 ? "item" : "items"})</span>
+      </h1>
+      {demo && <p className="mt-4 rounded-[12px] border border-orange/30 bg-orange-tint px-4 py-3 text-sm">This bag contains sample products. Checkout opens when the live store is connected.</p>}
+      {storageError && <p className="mt-4 rounded-[12px] bg-[#fff3ef] px-4 py-3 text-sm text-[#8f2f21]">Your browser couldn’t save this bag. It may be lost when you leave this page.</p>}
+      <div className="mt-6 grid grid-cols-[1.6fr_1fr] items-start gap-8 max-[900px]:grid-cols-1">
+        <section aria-label="Items in your bag">
+          <p className="mb-2 flex items-center gap-2 text-sm text-text-muted" role="status">
+            {status === "checking" ? (
+              <>
+                <RefreshCw size={14} className="animate-spin" aria-hidden="true" /> Checking current prices and stock…
+              </>
+            ) : status === "error" ? (
+              <>
+                We couldn’t check current prices just now.{" "}
+                <button type="button" onClick={() => check()} className="font-semibold text-blue hover:underline">
+                  Try again
+                </button>
+              </>
+            ) : status === "done" ? (
+              "Prices and stock checked just now."
+            ) : null}
+          </p>
+          <ul className="divide-y divide-border border-y border-border">
+            {lines.map((line) => (
+              <li key={line.key}>
+                <CartLineRow line={line} change={changes[line.key] ?? null} />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <aside className="sticky top-36 rounded-[14px] border border-border p-5 max-[900px]:static" aria-label="Order summary">
+          <h2 className="font-heading text-lg font-bold text-navy">Summary</h2>
+          <div className="mt-3 flex justify-between text-sm">
+            <span className="text-text-muted">Subtotal</span>
+            <strong className="text-navy">{money(subtotal(lines))}</strong>
+          </div>
+          <div className="mt-2 flex justify-between text-sm">
+            <span className="text-text-muted">Delivery</span>
+            <span className="text-text-muted">Depends on your area</span>
+          </div>
+          {short.length > 0 && (
+            <p className="mt-4 rounded-[12px] bg-orange-tint p-3 text-sm text-text">
+              {short.map((s) => `${s.name}: minimum ${s.minimum}, you have ${s.pieces}.`).join(" ")}
+            </p>
+          )}
+          {blocked && <p className="mt-4 rounded-[12px] bg-orange-tint p-3 text-sm">Remove items that are no longer available to continue.</p>}
+          {blocked || short.length > 0 ? (
+            <span className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-surface-soft text-[15px] font-semibold text-text-muted" aria-disabled="true">
+              Checkout
+            </span>
+          ) : (
+            <Link href="/checkout" className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange text-[15px] font-semibold text-navy hover:bg-orange-hover">
+              Checkout <ArrowRight size={17} />
+            </Link>
+          )}
+          <p className="mt-3 text-center text-xs text-text-muted">Cash on Delivery only. Final prices and charges are confirmed when you place the order.</p>
+          <Link href="/shop" className="mt-4 block text-center text-sm font-semibold text-blue hover:underline">
+            Keep shopping
+          </Link>
+        </aside>
+      </div>
+    </>
+  );
 }

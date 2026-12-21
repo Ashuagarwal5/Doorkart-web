@@ -1,80 +1,378 @@
-'use client';
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ArrowRight, Banknote, Check, LockKeyhole, MapPin } from 'lucide-react';
-import { useCart } from './store-provider';
-import { money } from '@/lib/format';
-import { ClientError, storeRequest } from '@/lib/client-api';
-import { PENDING_KEY, readPending, saveOrder } from '@/lib/order-storage';
-import type { DeliveryArea, OrderInput, PlacedOrder, ProductPage } from '@/lib/types';
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Check, Lock, MapPin, Pencil, Plus, Wallet } from "lucide-react";
+import { useCart } from "./store-provider";
+import { useCartCheck } from "./cart-check";
+import { CartLineRow } from "./cart-line";
+import { useAddresses } from "./account-page";
+import { AddressForm, AddressText, areaTerms, areasForPin, useAreas } from "./address-form";
+import { ApiError, api, useSession } from "./session";
+import { money } from "@/lib/format";
+import { estimate, minimumShortfalls, type CartLine } from "@/lib/cart";
+import type { AddressInput, CheckoutQuote, PublicOrder, SavedAddress } from "@/lib/account-types";
 
-export function Checkout({ demo }: { demo: boolean }) {
-  const { lines, ready, clear } = useCart();
+// One request id per attempted order, kept until it succeeds or the order changes. Retrying after a network
+// failure sends the same id, so the backend returns the same order instead of creating a second one.
+const REQUEST_KEY = "doorkart.web.checkout-request.v1";
+export const RECEIPT_KEY = "doorkart.web.receipt.v2";
+
+function requestIdFor(fingerprint: string) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(REQUEST_KEY) || "null");
+    if (saved && saved.fingerprint === fingerprint && typeof saved.id === "string") return saved.id as string;
+  } catch {}
+  const id = `web-${crypto.randomUUID()}`;
+  try {
+    sessionStorage.setItem(REQUEST_KEY, JSON.stringify({ id, fingerprint }));
+  } catch {}
+  return id;
+}
+const forgetRequest = () => {
+  try {
+    sessionStorage.removeItem(REQUEST_KEY);
+  } catch {}
+};
+
+const sameItems = (lines: CartLine[], order: PublicOrder) =>
+  lines.length === order.items.length &&
+  lines.every((l) => order.items.some((i) => i.productId === l.product.id && (i.variantId || null) === (l.variant?.id || null) && i.quantity === l.quantity));
+
+const card = "rounded-[14px] border border-border bg-white p-5";
+const stepTitle = "flex items-center gap-2.5 font-heading text-lg font-bold text-navy";
+const stepNo = "grid size-7 flex-none place-items-center rounded-full bg-blue text-sm text-white";
+
+export function Checkout({ demo = false }: { demo?: boolean }) {
   const router = useRouter();
-  const [areas, setAreas] = useState<DeliveryArea[]>([]);
-  const [areaId, setAreaId] = useState('');
-  const [loading, setLoading] = useState(!demo);
+  const { account } = useSession();
+  const { lines, ready, replaceLines } = useCart();
+  const { status: checkStatus, changes, check } = useCartCheck();
+  const { list: addresses, loading: addressesLoading, reload } = useAddresses();
+  const { areas, loading: areasLoading, error: areasError } = useAreas();
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<SavedAddress | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [pending, setPending] = useState<OrderInput | null>(null);
-  const [retry, setRetry] = useState(0);
-  const submitting = useRef(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setPending(readPending()), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-  useEffect(() => {
-    if (demo) return;
-    let cancelled = false;
-    storeRequest<DeliveryArea[]>('/delivery-areas').then(data => { if (!cancelled) setAreas(data); }).catch(e => { if (!cancelled) setError(e.message); }).finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [demo, retry]);
-  const area = areas.find(a => a.id === areaId);
-  const subtotal = lines.reduce((n, l) => n + l.quantity * l.product.sellingPricePaise, 0);
-  const delivery = area ? area.freeDeliveryThresholdPaise !== null && subtotal >= area.freeDeliveryThresholdPaise ? 0 : area.deliveryChargePaise : null;
-  const belowMinimum = !!area?.minimumOrderPaise && subtotal < area.minimumOrderPaise;
-  const demoItems = lines.some(l => l.product.id.startsWith('demo-'));
-  async function place(input: OrderInput) {
-    if (submitting.current) return;
-    submitting.current = true; setBusy(true); setError('');
-    try {
-      // Persist the exact request BEFORE submission. A lost response is safely retried with this same body.
-      sessionStorage.setItem(PENDING_KEY, JSON.stringify(input));
-      setPending(input);
-      const order = await storeRequest<PlacedOrder>('/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
-      if (!order.orderNumber || !order.trackingToken || !Number.isSafeInteger(order.grandTotalPaise)) throw new Error('The order response could not be confirmed. Retry this same request.');
-      saveOrder(order);
-      sessionStorage.removeItem(PENDING_KEY);
-      clear();
-      router.push('/order-success');
-    } catch (e) {
-      if (e instanceof ClientError && [400, 401, 403, 404, 413, 422, 429].includes(e.status)) {
-        sessionStorage.removeItem(PENDING_KEY); setPending(null);
-        setError(e.message);
-      } else setError(`${e instanceof Error ? e.message : 'We couldn’t confirm your order.'} Use “Retry this order” to check the same submission. Do not place a new order until it is resolved.`);
-    } finally { submitting.current = false; setBusy(false); }
+  const [error, setError] = useState<{ message: string; retry?: boolean } | null>(null);
+  const [quoteNonce, setQuoteNonce] = useState(0);
+
+  // Usable addresses first: those whose PIN has a delivery area the shop can take orders for.
+  const usable = (a: SavedAddress) => areasForPin(areas, a.pincode).length > 0;
+  const defaultChoice = addresses.find((a) => a.isDefault && usable(a)) || addresses.find(usable) || null;
+  const address = addresses.find((a) => a.id === chosenId) || defaultChoice;
+  const matches = address ? areasForPin(areas, address.pincode) : [];
+  const area = matches.find((a) => a.id === address?.deliveryAreaId) || matches[0] || null;
+
+  // The server's exact total (per-item delivery charges included) is what the customer sees and confirms.
+  // The local estimate is only shown while the quote is loading.
+  const estimateTotals = estimate(lines, area);
+  const quoteKey = area && checkStatus === "done" ? JSON.stringify([quoteNonce, area.id, address?.pincode, lines.map((l) => [l.product.id, l.variant?.id || null, l.quantity])]) : "";
+  const quote = useQuote(quoteKey, area?.id, address?.pincode, lines);
+  const q = quote.key === quoteKey ? quote : null;
+  const totals = q?.data
+    ? { subtotalPaise: q.data.subtotalPaise, deliveryChargePaise: q.data.deliveryChargePaise, totalPaise: q.data.grandTotalPaise, minimumShortPaise: q.data.minimumOrderShortfallPaise }
+    : estimateTotals;
+  const short = minimumShortfalls(lines);
+  const gone = Object.values(changes).includes("gone");
+  const blockers = [
+    gone && "Remove items that are no longer available.",
+    ...short.map((s) => `${s.name}: the minimum order is ${s.minimum}, you have ${s.pieces}.`),
+    totals.minimumShortPaise > 0 && area && `${area.name} has a minimum order of ${money(q?.data?.minimumOrderPaise ?? area.minimumOrderPaise ?? 0)}. Add ${money(totals.minimumShortPaise)} more.`,
+    q?.error,
+  ].filter(Boolean) as string[];
+  const canPlace = !!address && !!area && !blockers.length && checkStatus === "done" && !!q?.data && !busy && !demo;
+
+  const fingerprint = useMemo(
+    () => JSON.stringify([lines.map((l) => [l.key, l.quantity]), address?.id, area?.id, totals.totalPaise]),
+    [lines, address?.id, area?.id, totals.totalPaise],
+  );
+
+  async function saveAddress(input: AddressInput) {
+    const saved = editing
+      ? await api<SavedAddress>(`/api/account/addresses/${editing.id}`, "PATCH", input)
+      : await api<SavedAddress>("/api/account/addresses", "POST", input);
+    await reload();
+    setChosenId(saved.id);
+    setAdding(false);
+    setEditing(null);
   }
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!area || demo || demoItems || belowMinimum || submitting.current) return;
-    const form = new FormData(event.currentTarget);
-    const get = (name: string) => String(form.get(name) || '').trim();
-    const pincode = get('pincode');
-    if (area.pincode && area.pincode !== pincode) { setError('This pincode does not match the selected delivery area.'); return; }
-    setBusy(true); setError('');
+
+  async function placeOrder() {
+    if (!address || !area || !q?.data) return;
+    setBusy(true);
+    setError(null);
+    const body = {
+      clientRequestId: requestIdFor(fingerprint),
+      customer: { fullName: address.fullName, mobile: address.phone },
+      address: {
+        addressLine1: address.addressLine1,
+        addressLine2: address.addressLine2 || null,
+        landmark: address.landmark || null,
+        city: address.city,
+        pincode: address.pincode,
+      },
+      deliveryAreaId: area.id,
+      items: lines.map((l) => ({ productId: l.product.id, ...(l.variant ? { variantId: l.variant.id } : {}), quantity: l.quantity })),
+      paymentMethod: "COD",
+      expectedTotalPaise: q.data.grandTotalPaise,
+    };
     try {
-      const current = await storeRequest<ProductPage>(`/products?ids=${encodeURIComponent(lines.map(l => l.product.id).join(','))}&limit=50`);
-      for (const line of lines) {
-        const product = current.items.find(p => p.id === line.product.id);
-        if (!product || !product.inStock || product.availableQuantity < line.quantity) throw new Error(`${line.product.name} is no longer available in the requested quantity. Please update your bag.`);
-        if (product.sellingPricePaise !== line.product.sellingPricePaise) throw new Error(`The price of ${line.product.name} has changed. Remove it from your bag and add it again to review the current price.`);
+      const order = await api<PublicOrder>("/api/checkout/order", "POST", body, AbortSignal.timeout(45000));
+      forgetRequest();
+      try {
+        sessionStorage.setItem(RECEIPT_KEY, JSON.stringify(order));
+      } catch {}
+      // Clear the bag only if it still matches what was ordered; otherwise remove just the ordered lines.
+      replaceLines(
+        sameItems(lines, order)
+          ? []
+          : lines.filter((l) => !order.items.some((i) => i.productId === l.product.id && (i.variantId || null) === (l.variant?.id || null))),
+      );
+      router.replace(`/order-success?order=${encodeURIComponent(order.orderNumber)}`);
+    } catch (err) {
+      const e = err instanceof ApiError ? err : null;
+      if (e?.status === 401) {
+        router.replace("/signin?next=/checkout");
+        return;
       }
-      await place({ clientRequestId: crypto.randomUUID(), customer: { fullName: get('name'), mobile: get('phone') }, address: { addressLine1: get('address'), addressLine2: get('address2'), landmark: get('landmark'), city: get('city'), pincode }, deliveryAreaId: area.id, items: lines.map(l => ({ productId: l.product.id, quantity: l.quantity })), paymentMethod: 'COD' });
-    } catch (e) { setError(e instanceof Error ? e.message : 'Please review your bag and try again.'); }
-    finally { setBusy(false); }
+      // Network failure, timeout or server error: the order may or may not exist, so keep the same request id.
+      if (!e || e.status === 0 || e.status >= 500) {
+        setError({ message: "We couldn’t confirm your order. Check your connection and press Place order again: it won’t create a second order.", retry: true });
+      } else {
+        // The backend refused the order (nothing was created): a fresh id next time.
+        forgetRequest();
+        setQuoteNonce((n) => n + 1);
+        if (e.code === "PRICE_CHANGED" || e.code === "OUT_OF_STOCK" || e.code === "PRODUCT_UNAVAILABLE" || e.code === "PRODUCT_NOT_FOUND" || e.code === "BELOW_MINIMUM_QUANTITY") await check();
+        setError({ message: e.code === "PRICE_CHANGED" ? "Prices or the delivery charge changed. We updated your bag: check the new total and place the order again." : e.message });
+      }
+    } finally {
+      setBusy(false);
+    }
   }
-  if (!ready) return <p className="page-loading">Preparing checkout…</p>;
-  if (pending) return <div className="empty-state big-empty"><LockKeyhole size={44} /><h1>Let’s confirm your order.</h1><p>A previous submission hasn’t been resolved. Retrying sends the same request and won’t create a duplicate order.</p><p>For {pending.customer.fullName} · {pending.address.pincode}</p>{error && <p className="notice error-notice" role="alert">{error}</p>}<button className="button" disabled={busy || demo} onClick={() => place(pending)}>{busy ? 'Checking your order…' : 'Retry this order'}<ArrowRight size={18} /></button></div>;
-  if (!lines.length) return <div className="empty-state big-empty"><h1>A good order starts<br />with a good find.</h1><p>Your bag is empty.</p><Link className="button" href="/shop">Explore the store <ArrowRight size={18} /></Link></div>;
-  return <><div className="page-heading"><span className="eyebrow">JUST A FEW MORE LITTLE DETAILS</span><h1>Make it <em>yours.</em></h1><p>Guest checkout. Cash on Delivery. No account needed.</p></div>{(demo || demoItems) && <p className="notice">Checkout isn’t available for sample products. No order will be placed.</p>}<div className="cart-layout checkout-layout"><form className="checkout-form" onSubmit={submit}><fieldset disabled={busy || demo || demoItems}><legend><MapPin size={20} /> Where should we bring your finds?</legend><div className="form-grid"><label>Full name<input name="name" autoComplete="name" minLength={2} maxLength={100} required /></label><label>Mobile number<input name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" maxLength={10} required /></label><label className="span-two">Delivery area<select value={areaId} onChange={e => setAreaId(e.target.value)} required disabled={loading || !areas.length}><option value="">{loading ? 'Checking delivery areas…' : 'Select your delivery area'}</option>{areas.map(a => <option key={a.id} value={a.id}>{a.name}{a.pincode ? ` · ${a.pincode}` : ''}</option>)}</select></label><label className="span-two">Address<input name="address" autoComplete="address-line1" placeholder="House, building, street" maxLength={200} required /></label><label className="span-two">Address line 2 <span>(optional)</span><input name="address2" autoComplete="address-line2" maxLength={200} /></label><label>Landmark <span>(optional)</span><input name="landmark" maxLength={200} /></label><label>City<input name="city" autoComplete="address-level2" maxLength={100} required /></label><label>Pincode<input key={area?.pincode || 'pincode'} name="pincode" autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} defaultValue={area?.pincode || ''} required /></label></div><div className="payment-option"><Banknote size={25} /><div><strong>Cash on Delivery</strong><p>Pay when your order arrives. No online payment.</p></div><Check size={19} /></div><label className="consent"><input type="checkbox" required /><span>I have reviewed the <Link href="/terms-and-conditions">Terms & Conditions</Link> and <Link href="/privacy-policy">Privacy Policy</Link>. My order reference and access token will be saved on this device for tracking.</span></label>{belowMinimum && <p className="notice">The minimum order for {area?.name} is {money(area?.minimumOrderPaise || 0)}.</p>}<button className="button full-width" disabled={loading || !area || belowMinimum || busy || demo || demoItems}>{busy ? 'Checking your order…' : 'Place Cash on Delivery order'}<ArrowRight size={18} /></button></fieldset>{!loading && !demo && !areas.length && <p className="notice">No delivery areas are currently available. Orders cannot be placed yet.</p>}{error && <div className="notice error-notice" role="alert">{error}{!areas.length && <button type="button" className="text-button" onClick={() => setRetry(n => n+1)}>Retry connection</button>}</div>}</form><aside className="order-summary"><h2>Your good finds</h2>{lines.map(l => <div className="summary-row" key={l.product.id}><span>{l.product.name} <small>× {l.quantity}</small></span><strong>{money(l.product.sellingPricePaise * l.quantity)}</strong></div>)}<div className="summary-row"><span>Items subtotal</span><span>{money(subtotal)}</span></div><div className="summary-row"><span>Estimated delivery</span><span>{delivery === null ? 'Select area' : money(delivery)}</span></div><div className="summary-row total"><span>Estimated total</span><strong>{money(subtotal + (delivery || 0))}</strong></div><p className="summary-note">The store validates final stock, prices, delivery availability, and total when the order is submitted. This is an estimate.</p><p className="cod-note"><LockKeyhole size={14} /> Your details are sent only when you place the order.</p></aside></div></>;
+
+  if (!ready) return <div className="h-64 animate-pulse rounded-[14px] bg-surface-soft" aria-busy="true" />;
+  if (!lines.length)
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
+        <h1 className="display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold text-navy">Your bag is empty.</h1>
+        <Link href="/shop" className="inline-flex h-12 items-center gap-2 rounded-full bg-orange px-7 text-[15px] font-semibold text-navy hover:bg-orange-hover">
+          Start shopping <ArrowRight size={17} />
+        </Link>
+      </div>
+    );
+
+  const accountDefaults: Partial<AddressInput> = {
+    fullName: account?.fullName || "",
+    phone: account?.mobile ? account.mobile.replace(/^\+91/, "") : "",
+    isDefault: addresses.length === 0,
+  };
+
+  return (
+    <div className="grid grid-cols-[1.5fr_1fr] items-start gap-8 max-[960px]:grid-cols-1">
+      <div className="grid gap-5">
+        {/* 1. Address */}
+        <section className={card} aria-labelledby="step-address">
+          <h2 id="step-address" className={stepTitle}>
+            <span className={stepNo}>1</span> Delivery address
+          </h2>
+          {addressesLoading || areasLoading ? (
+            <div className="mt-4 h-24 animate-pulse rounded-[12px] bg-surface-soft" />
+          ) : areasError ? (
+            <p role="alert" className="mt-4 text-sm text-[#8f2f21]">We couldn’t load delivery areas. Please refresh the page.</p>
+          ) : adding || editing || addresses.length === 0 ? (
+            <div className="mt-4">
+              <AddressForm
+                initial={editing}
+                defaults={accountDefaults}
+                onSave={saveAddress}
+                onCancel={addresses.length ? () => { setAdding(false); setEditing(null); } : undefined}
+                submitLabel="Save and deliver here"
+              />
+            </div>
+          ) : (
+            <>
+              <ul className="mt-4 grid gap-3" role="radiogroup" aria-label="Choose a delivery address">
+                {addresses.map((a) => {
+                  const ok = usable(a);
+                  const selected = address?.id === a.id;
+                  return (
+                    <li key={a.id}>
+                      <div
+                        role="radio"
+                        aria-checked={selected}
+                        aria-disabled={!ok}
+                        tabIndex={ok ? 0 : -1}
+                        onClick={() => ok && setChosenId(a.id)}
+                        onKeyDown={(e) => ok && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setChosenId(a.id))}
+                        className={`flex gap-3 rounded-[12px] border p-4 ${selected ? "border-blue bg-blue-tint/40 ring-1 ring-blue" : "border-border"} ${ok ? "cursor-pointer hover:border-navy" : "opacity-70"}`}
+                      >
+                        <span className={`mt-0.5 grid size-5 flex-none place-items-center rounded-full border-2 ${selected ? "border-blue bg-blue text-white" : "border-border"}`} aria-hidden="true">
+                          {selected && <Check size={12} />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <strong className="text-[15px] text-navy">{a.fullName}</strong>
+                            <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-medium text-navy">{a.label}</span>
+                          </span>
+                          <AddressText address={a} />
+                          {!ok && (
+                            <span className="mt-1 block text-xs font-semibold text-orange-text">
+                              We can’t take online orders for PIN {a.pincode} yet. Call or WhatsApp the shop to order.
+                            </span>
+                          )}
+                        </span>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(a); }} className="self-start text-sm font-semibold text-blue hover:underline" aria-label={`Edit address for ${a.fullName}`}>
+                          <Pencil size={14} />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {addresses.length < 10 && (
+                <button type="button" onClick={() => setAdding(true)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+                  <Plus size={15} /> Add a new address
+                </button>
+              )}
+              {area && (
+                <p className="mt-4 flex items-start gap-2 rounded-[12px] bg-surface-soft p-3 text-sm">
+                  <MapPin size={16} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
+                  <span>
+                    <strong className="text-navy">Delivery area: {area.name}</strong>
+                    <span className="block text-text-muted">{areaTerms(area)}</span>
+                  </span>
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* 2. Items */}
+        <section className={card} aria-labelledby="step-items">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="step-items" className={stepTitle}>
+              <span className={stepNo}>2</span> Items
+            </h2>
+            <Link href="/cart" className="text-sm font-semibold text-blue hover:underline">
+              Edit bag
+            </Link>
+          </div>
+          <p className="mt-1 text-xs text-text-muted" role="status">
+            {checkStatus === "checking" ? "Checking current prices and stock…" : checkStatus === "error" ? "We couldn’t check current prices. " : "Prices and stock checked just now."}
+            {checkStatus === "error" && (
+              <button type="button" onClick={() => check()} className="font-semibold text-blue hover:underline">
+                Try again
+              </button>
+            )}
+          </p>
+          <ul className="mt-2 divide-y divide-border">
+            {lines.map((line) => (
+              <li key={line.key}>
+                <CartLineRow line={line} change={changes[line.key] ?? null} compact />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 3. Payment */}
+        <section className={card} aria-labelledby="step-payment">
+          <h2 id="step-payment" className={stepTitle}>
+            <span className={stepNo}>3</span> Payment
+          </h2>
+          <p className="mt-3 flex items-center gap-3 rounded-[12px] border border-blue bg-blue-tint/40 p-4 text-sm">
+            <Wallet size={20} className="flex-none text-blue" aria-hidden="true" />
+            <span>
+              <strong className="block text-navy">Cash on Delivery</strong>
+              <span className="text-text-muted">Pay in cash when your order arrives. Online payment is not available.</span>
+            </span>
+          </p>
+        </section>
+      </div>
+
+      {/* Summary */}
+      <aside className="sticky top-36 rounded-[14px] border border-border bg-white p-5 max-[960px]:static" aria-label="Order summary">
+        <h2 className="font-heading text-lg font-bold text-navy">Order summary</h2>
+        <dl className="mt-3 grid gap-2 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-text-muted">Subtotal ({lines.reduce((n, l) => n + l.quantity, 0)} items)</dt>
+            <dd className="font-semibold text-navy">{money(totals.subtotalPaise)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-text-muted">Delivery</dt>
+            <dd className="font-semibold text-navy">{totals.deliveryChargePaise === null ? "Choose an address" : totals.deliveryChargePaise === 0 ? "Free" : money(totals.deliveryChargePaise)}</dd>
+          </div>
+          <div className="mt-2 flex justify-between border-t border-border pt-3 text-base">
+            <dt className="font-semibold text-navy">Total to pay on delivery</dt>
+            <dd className="font-heading font-extrabold text-navy">{totals.totalPaise === null ? "—" : money(totals.totalPaise)}</dd>
+          </div>
+        </dl>
+        {area && !q?.data && !q?.error && <p className="mt-2 text-xs text-text-muted">Getting the exact total from the shop…</p>}
+        {q?.data?.delivery.amountToFreeDeliveryPaise ? (
+          <p className="mt-2 text-xs text-text-muted">Add {money(q.data.delivery.amountToFreeDeliveryPaise)} more for free delivery to {area?.name}.</p>
+        ) : null}
+        {q?.data && q.data.delivery.customItems.length > 0 && (
+          <p className="mt-2 text-xs text-text-muted">
+            Includes a separate delivery charge for {q.data.delivery.customItems.map((i) => `${i.productName} (${money(i.chargePaise)})`).join(", ")}.
+          </p>
+        )}
+        {blockers.length > 0 && (
+          <ul className="mt-4 grid gap-1.5 rounded-[12px] bg-orange-tint p-3 text-sm">
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        )}
+        {error && (
+          <p role="alert" className="mt-4 rounded-[12px] bg-[#fff3ef] p-3 text-sm text-[#8f2f21]">
+            {error.message}
+          </p>
+        )}
+        {demo && <p className="mt-4 rounded-[12px] bg-orange-tint p-3 text-sm">This is the sample store. Orders can’t be placed.</p>}
+        <button
+          type="button"
+          onClick={placeOrder}
+          disabled={!canPlace}
+          className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange text-[15px] font-semibold text-navy transition-colors enabled:hover:bg-orange-hover disabled:bg-surface-soft disabled:text-text-muted disabled:opacity-100"
+        >
+          <Lock size={16} aria-hidden="true" />
+          {busy ? "Placing your order…" : error?.retry ? "Try placing the order again" : "Place order"}
+        </button>
+        <p className="mt-3 text-center text-xs leading-[1.6] text-text-muted">
+          The shop confirms prices, stock and the delivery charge when the order is placed. You pay only when it arrives.
+        </p>
+        {account && <p className="mt-3 text-center text-xs text-text-muted">Ordering as {account.email}</p>}
+      </aside>
+    </div>
+  );
+}
+
+/** Asks the backend for the exact total whenever the bag, address or area changes (debounced). */
+function useQuote(key: string, areaId: string | undefined, pincode: string | undefined, lines: CartLine[]) {
+  const [state, setState] = useState<{ key: string; data: CheckoutQuote | null; error: string | null }>({ key: "", data: null, error: null });
+  const [snapshot, setSnapshot] = useState({ key, areaId, pincode, lines });
+  if (snapshot.key !== key) setSnapshot({ key, areaId, pincode, lines });
+  useEffect(() => {
+    if (!snapshot.key || !snapshot.areaId) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      api<CheckoutQuote>(
+        "/api/checkout/quote",
+        "POST",
+        {
+          deliveryAreaId: snapshot.areaId,
+          pincode: snapshot.pincode,
+          items: snapshot.lines.map((l) => ({ productId: l.product.id, ...(l.variant ? { variantId: l.variant.id } : {}), quantity: l.quantity })),
+        },
+        controller.signal,
+      )
+        .then((data) => setState({ key: snapshot.key, data, error: null }))
+        .catch((e) => !controller.signal.aborted && setState({ key: snapshot.key, data: null, error: e instanceof Error ? e.message : "We couldn’t get the total." }));
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [snapshot]);
+  return state;
 }

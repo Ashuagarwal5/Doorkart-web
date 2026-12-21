@@ -1,58 +1,168 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCatalog, getProduct } from "@/lib/store-api";
+import { getCatalog, getProduct, getProductPage, getReviews } from "@/lib/store-api";
+import type { Product } from "@/lib/types";
+import { button } from "@/lib/ui";
 import { ProductDetail } from "@/components/product-detail";
 import { ProductCard } from "@/components/product-card";
+import { Row } from "@/components/home/product-tabs";
+import { RecentlyViewed } from "@/components/recently-viewed";
+import { Reviews } from "@/components/reviews";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+
 type Props = { params: Promise<{ slug: string }> };
+
 export async function generateStaticParams() {
   const catalog = await getCatalog();
   const params = catalog.products.map((p) => ({ slug: p.slug }));
   return params.length ? params : [{ slug: "_" }];
 }
-export async function generateMetadata({ params }: Props) {
+
+const origin = () => (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+const absolute = (url: string) => (url.startsWith("http") ? url : `${origin()}${url}`);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { product } = await getProduct(slug);
+  if (!product) return { title: "Product" };
+  const description = (product.description || `${product.name} from DoorKart. Cash on Delivery available.`).slice(0, 160);
+  const image = product.images.find((i) => i.mediaType !== "VIDEO")?.url;
   return {
-    title: product?.name || "Product",
-    description: product?.description,
+    title: product.name,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      title: `${product.name} | DoorKart`,
+      description,
+      type: "website",
+      ...(image ? { images: [{ url: image, alt: product.name }] } : {}),
+    },
   };
 }
-export default async function ProductPage({ params }: Props) {
+
+// The slug is URL data, so it is read inside Suspense; the header and footer stay in the shared App Shell.
+export default function ProductPage({ params }: Props) {
+  return (
+    <div className="container pt-5 pb-14 max-[760px]:pb-24">
+      <Suspense fallback={<ProductSkeleton />}>
+        <ProductContent params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+function ProductSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading product">
+      <div className="h-4 w-64 animate-pulse rounded bg-surface-soft" />
+      <div className="mt-5 grid grid-cols-[1.05fr_1fr] gap-12 max-[900px]:grid-cols-1 max-[900px]:gap-6">
+        <div className="aspect-square animate-pulse rounded-[14px] bg-surface-soft" />
+        <div className="grid content-start gap-4">
+          <div className="h-9 w-4/5 animate-pulse rounded bg-surface-soft" />
+          <div className="h-8 w-1/3 animate-pulse rounded bg-surface-soft" />
+          <div className="mt-4 h-12 animate-pulse rounded-full bg-surface-soft" />
+          <div className="h-12 animate-pulse rounded-full bg-surface-soft" />
+          <div className="mt-2 h-32 animate-pulse rounded-[14px] bg-surface-soft" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+async function ProductContent({ params }: Props) {
   const { slug } = await params;
   const { product, demo, error } = await getProduct(slug);
   if (error)
     return (
-      <div className="container page-section">
-        <h1>We couldn’t open this find.</h1>
-        <p role="alert">{error}</p>
+      <div className="flex min-h-[40vh] flex-col items-start justify-center gap-4">
+        <h1 className="display text-3xl font-extrabold text-navy">We couldn’t open this product.</h1>
+        <p role="alert" className="text-text-muted">
+          {error}
+        </p>
+        <Link href="/shop" className={button}>
+          Back to the shop
+        </Link>
       </div>
     );
   if (!product) notFound();
-  const catalog = await getCatalog();
-  const related = catalog.products
-    .filter(
-      (p) => p.category.slug === product.category.slug && p.id !== product.id,
-    )
-    .slice(0, 4);
+
+  const parent = product.category.parent;
+  const [related, reviews] = await Promise.all([
+    getProductPage({ category: product.category.slug, limit: "11", sort: "newest" }),
+    getReviews(product.id),
+  ]);
+  let more: Product[] = (related?.items || []).filter((p) => p.id !== product.id).slice(0, 10);
+  // A small category: fill up from the parent category.
+  if (more.length < 4 && parent) {
+    const wider = await getProductPage({ category: parent.slug, limit: "11", sort: "newest" });
+    const seen = new Set([product.id, ...more.map((p) => p.id)]);
+    more = [...more, ...(wider?.items || []).filter((p) => !seen.has(p.id))].slice(0, 10);
+  }
+  const categoryPath = [parent?.name, product.category.name].filter(Boolean).join(" › ");
+
+  // Structured data uses only real catalogue values; ratings only when real reviews exist.
+  const images = product.images.filter((i) => i.mediaType !== "VIDEO").map((i) => absolute(i.url));
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    ...(product.sku ? { sku: product.sku } : {}),
+    ...(product.description ? { description: product.description } : {}),
+    category: categoryPath,
+    ...(images.length ? { image: images } : {}),
+    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    offers: {
+      "@type": "Offer",
+      url: `${origin()}/products/${product.slug}`,
+      priceCurrency: "INR",
+      price: (product.sellingPricePaise / 100).toFixed(2),
+      availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@type": "Organization", name: "DoorKart" },
+    },
+    ...(reviews && reviews.summary.count > 0
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.summary.average.toFixed(1), reviewCount: reviews.summary.count } }
+      : {}),
+  };
+
   return (
-    <div className="container page-section">
-      <ProductDetail product={product} demo={demo} />
-      {related.length > 0 && (
-        <section className="section">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">KEEP THE GOOD FINDS COMING</span>
-              <h2>
-                You might also <em>love.</em>
-              </h2>
-            </div>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+      <Breadcrumb
+        className="mb-5"
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Shop", href: "/shop" },
+          ...(parent ? [{ label: parent.name, href: `/categories/${parent.slug}` }] : []),
+          { label: product.category.name, href: `/categories/${product.category.slug}` },
+          { label: product.name },
+        ]}
+      />
+      <ProductDetail product={product} demo={demo} categoryPath={categoryPath} />
+
+      {reviews && <Reviews page={reviews} />}
+
+      {more.length > 0 && (
+        <section className="mt-14" aria-labelledby="related-title">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <h2 id="related-title" className="display text-[clamp(1.375rem,2.2vw,1.75rem)] font-extrabold text-navy">
+              More from {product.category.name}
+            </h2>
+            <Link href={`/categories/${product.category.slug}`} className="text-sm font-semibold text-blue hover:underline">
+              View all
+            </Link>
           </div>
-          <div className="product-grid">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
+          <Row label={`More from ${product.category.name}`}>
+            {more.map((p) => (
+              <ProductCard key={p.id} product={p} sizes="(max-width: 760px) 46vw, (max-width: 1050px) 31vw, 240px" />
             ))}
-          </div>
+          </Row>
         </section>
       )}
-    </div>
+
+      <RecentlyViewed product={product} />
+    </>
   );
 }
