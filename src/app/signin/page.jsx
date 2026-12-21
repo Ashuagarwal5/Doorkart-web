@@ -9,7 +9,7 @@ export default function SignIn() {
     <div className="container mt-8 mb-5 grid grid-cols-2 overflow-hidden rounded-[2rem] border border-line bg-white shadow-soft max-[860px]:grid-cols-1">
       <aside className="flex flex-col justify-center gap-6 bg-navy px-12 py-14 text-white max-[860px]:px-6 max-[860px]:py-8">
         <span className="w-fit rounded-2xl bg-white p-2.5">
-          <Brand size={104} />
+          <Brand size={36} />
         </span>
         <p className="editorial text-[clamp(1.75rem,3vw,2.5rem)]">
           Welcome back to <em className="text-orange">Doorkart.</em>

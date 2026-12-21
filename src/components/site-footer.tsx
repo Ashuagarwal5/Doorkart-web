@@ -23,8 +23,8 @@ export function SiteFooter({
     <footer className="mt-16 bg-navy text-white max-[760px]:mt-12">
       <div className="container grid grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr] gap-8 pt-12 pb-10 max-[1050px]:grid-cols-3 max-[760px]:grid-cols-2 max-[760px]:gap-x-6 max-[760px]:pt-10">
         <div className="max-[1050px]:col-span-full">
-          <Link href="/" aria-label="DoorKart home" className="inline-block text-navy">
-            <Brand size={44} tone="reversed" />
+          <Link href="/" aria-label="DoorKart home" className="inline-block">
+            <Brand size={36} plate />
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-[1.7] text-white/70">
             Stationery, gifts, toys, sports, decoration and fragrances from our own local shop, brought to your door.

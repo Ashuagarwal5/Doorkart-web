@@ -40,7 +40,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   icons: {
     icon: [
-      { url: "/assets/doorkart-mark.svg", type: "image/svg+xml" },
       { url: "/assets/favicon-64.png", type: "image/png", sizes: "64x64" },
     ],
     shortcut: "/assets/favicon-64.png",

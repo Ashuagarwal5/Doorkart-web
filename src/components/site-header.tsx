@@ -488,10 +488,10 @@ export function SiteHeader({
 
           <Link href="/" aria-label="DoorKart home" className="flex-none max-[900px]:mr-auto">
             <span className="hidden min-[901px]:block">
-              <Brand size={44} />
+              <Brand size={38} />
             </span>
             <span className="min-[901px]:hidden">
-              <Brand size={34} />
+              <Brand size={28} />
             </span>
           </Link>
 
@@ -634,7 +634,7 @@ export function SiteHeader({
             >
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <Link href="/" onClick={() => setOpen(false)} aria-label="DoorKart home">
-                  <Brand size={34} />
+                  <Brand size={28} />
                 </Link>
                 <button data-autofocus className={iconButton} aria-label="Close menu" onClick={() => setOpen(false)}>
                   <X size={22} />
