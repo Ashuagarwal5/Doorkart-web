@@ -59,6 +59,10 @@ const nextConfig = {
   },
   output: "standalone",
   poweredByHeader: false,
+  // Every product is prerendered, and the build pauses its backend requests (up to about a minute) to stay under the
+  // catalogue rate limit (see backend() in src/lib/store-api.ts). Next lets a page take this long to generate, and a
+  // "use cache" fill 90% of it, so a page whose requests wait through a pause still builds. Default: 60 seconds.
+  staticPageGenerationTimeout: 180,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

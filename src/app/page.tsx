@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, MessageCircle, Phone, Smartphone, Store, Wall
 import { getCatalog, getProductPage } from "@/lib/store-api";
 import { productImage } from "@/lib/format";
 import { BUDGETS, COLLECTIONS, RAIL, TINT_CLASS, bestOffers, categoryTint, topLevel, type Tint } from "@/lib/merch";
-import { toShopInfo, whatsappLink } from "@/lib/shop";
+import { shopTown, toShopInfo, whatsappLink } from "@/lib/shop";
 import { playStoreUrl } from "@/lib/site-config";
 import type { Category, Product } from "@/lib/types";
 import { button } from "@/lib/ui";
@@ -13,12 +13,20 @@ import { CategoryIcon } from "@/components/category-icon";
 import { ProductTabs, Row } from "@/components/home/product-tabs";
 import { ProductCard } from "@/components/product-card";
 
-export const metadata: Metadata = {
-  title: { absolute: "DoorKart — Gifts, Stationery, Toys & More, Cash on Delivery" },
-  description:
-    "Stationery, gifts, toys, sports, decoration and fragrances from your local DoorKart shop. Pay cash on delivery.",
-  alternates: { canonical: "/" },
-};
+// The town comes from the shop address in admin, so the title follows it if the shop moves.
+export async function generateMetadata(): Promise<Metadata> {
+  const { shop } = await getCatalog();
+  const town = shopTown(shop?.address);
+  return {
+    title: {
+      absolute: town
+        ? `DoorKart — Gifts, Stationery & Toys in ${town}, Cash on Delivery`
+        : "DoorKart — Gifts, Stationery, Toys & More, Cash on Delivery",
+    },
+    description: `Stationery, gifts, toys, sports, decoration and fragrances from your local DoorKart shop${town ? ` in ${town}` : ""}. Pay cash on delivery.`,
+    alternates: { canonical: "/" },
+  };
+}
 
 const section = "container mt-16 max-[760px]:mt-12";
 
