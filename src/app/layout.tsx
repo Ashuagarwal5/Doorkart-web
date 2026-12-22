@@ -76,7 +76,9 @@ async function StoreShell({ children }: { children: ReactNode }) {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${inter.variable}`}>
+    // data-scroll-behavior: globals.css sets smooth scrolling for in-page links; with this attribute Next.js switches it
+    // off during route changes, so a new page starts at the top at once instead of scrolling there (Next 16 default).
+    <html lang="en" className={`${jakarta.variable} ${inter.variable}`} data-scroll-behavior="smooth">
       <body>
         {/* Privacy-friendly analytics (no cookies), loaded after the page is idle so it never delays it. */}
         <Script src="https://cloud.umami.is/script.js" data-website-id="1c9d8c6a-5a53-4b5b-96dd-299e73f97098" strategy="lazyOnload" />

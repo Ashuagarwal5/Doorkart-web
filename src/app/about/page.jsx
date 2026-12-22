@@ -46,7 +46,7 @@ export default async function About() {
           <div className="grid grid-cols-2 gap-3">
             {photos.map((p, i) => (
               <div key={p.id} className={`relative aspect-[4/5] overflow-hidden rounded-xl bg-soft ${i === 1 ? "mt-8" : ""}`}>
-                <StoreImage className="object-cover" src={productImage(p)} alt={p.name} sizes="(max-width: 860px) 45vw, 300px" />
+                <StoreImage className="object-cover" src={productImage(p)} alt={p.name} sizes="(max-width: 860px) 45vw, 300px" eager />
               </div>
             ))}
           </div>
