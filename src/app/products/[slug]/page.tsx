@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getAllProducts, getCatalog, getProduct, getProductPage, getReviews } from "@/lib/store-api";
 import type { Product } from "@/lib/types";
 import { button } from "@/lib/ui";
@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/product-card";
 import { Row } from "@/components/home/product-tabs";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { Reviews } from "@/components/reviews";
+import { WriteReview } from "@/components/write-review";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -90,6 +91,8 @@ async function ProductContent({ params }: Props) {
       </div>
     );
   if (!product) notFound();
+  // The backend also finds a product by its id (notifications and reviews link that way): use the real address.
+  if (product.slug !== slug) permanentRedirect(`/products/${product.slug}`);
 
   const parent = product.category.parent;
   const [related, reviews] = await Promise.all([
@@ -145,7 +148,7 @@ async function ProductContent({ params }: Props) {
       />
       <ProductDetail product={product} demo={demo} categoryPath={categoryPath} />
 
-      {reviews && <Reviews page={reviews} />}
+      {reviews && <Reviews page={reviews} action={<WriteReview productId={product.id} productSlug={product.slug} />} />}
 
       {more.length > 0 && (
         <section className="mt-14" aria-labelledby="related-title">

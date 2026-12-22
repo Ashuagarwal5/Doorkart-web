@@ -1,5 +1,6 @@
 // Product reviews, exactly as GET /products/:id/reviews returns them. No seeded or invented ratings:
 // when there are none the section says so. Reviews not written by a customer are labelled with their origin.
+import type { ReactNode } from "react";
 import { BadgeCheck, Star } from "lucide-react";
 import type { ReviewPage } from "@/lib/types";
 
@@ -15,14 +16,16 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
   );
 }
 
-export function Reviews({ page }: { page: ReviewPage }) {
+// `action` is the signed-in part (Write a review / your review), rendered under the heading.
+export function Reviews({ page, action }: { page: ReviewPage; action?: ReactNode }) {
   const { summary, items } = page;
   const count = summary.count;
   return (
-    <section className="mt-14 border-t border-border pt-10" aria-labelledby="reviews-title">
+    <section id="reviews" className="mt-14 scroll-mt-28 border-t border-border pt-10" aria-labelledby="reviews-title">
       <h2 id="reviews-title" className="display text-[clamp(1.375rem,2.2vw,1.75rem)] font-extrabold text-navy">
         Ratings & reviews
       </h2>
+      {action}
       {count === 0 ? (
         <p className="mt-3 max-w-xl text-[15px] text-text-muted">No reviews yet. Reviews appear here once customers who bought this product share them.</p>
       ) : (

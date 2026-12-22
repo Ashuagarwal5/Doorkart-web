@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Check, CircleX, MessageCircle, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, CircleX, MessageCircle, PenLine, RotateCcw, Undo2 } from "lucide-react";
 import { api } from "./session";
 import { useShopInfo } from "./shop-info";
 import { loadUnoptimized, money } from "@/lib/format";
@@ -157,6 +157,11 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
                       Returnable within {i.returnWindowDays} {i.returnWindowDays === 1 ? "day" : "days"} of delivery
                     </span>
                   ) : null}
+                  {order.orderStatus === "DELIVERED" && (
+                    <a href={`/products/${i.productId}/review`} className="mt-1 flex w-fit items-center gap-1 text-xs font-semibold text-blue hover:underline">
+                      <PenLine size={12} aria-hidden="true" /> Review this product
+                    </a>
+                  )}
                 </span>
                 <strong className="text-sm text-navy">{money(i.lineTotalPaise)}</strong>
               </li>
