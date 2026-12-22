@@ -18,6 +18,12 @@ export const toShopInfo = (shop: Shop | null | undefined): ShopInfo => ({
   hours: shop?.hours || null,
 });
 
+/** The town from the shop's address: its last comma-separated part ("Main market, Sambhar Lake" -> "Sambhar Lake"). */
+export function shopTown(address: string | null | undefined): string | null {
+  const town = address?.split(",").at(-1)?.trim() || "";
+  return town.length >= 3 && town.length <= 40 && !/\d/.test(town) ? town : null;
+}
+
 /** wa.me link with a prefilled message. Indian 10-digit numbers get the 91 country code. */
 export function whatsappLink(number: string, text: string) {
   const digits = number.replace(/\D/g, "");

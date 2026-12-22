@@ -33,18 +33,60 @@ export class StoreError extends Error {
   }
 }
 
+// --- Build-time pacing -------------------------------------------------------------------------------------------
+// `next build` prerenders every product, which takes several hundred catalogue requests, and the backend limits each
+// address to a few hundred a minute (CATALOG_RATE_LIMIT_PER_MINUTE). Every response carries the backend's shared
+// count ("RateLimit: limit=300, remaining=297, reset=28"), the same for all build workers, so each worker pauses until
+// the window resets once `remaining` falls to a reserve, which stays free for the live site. A 429 during the build
+// waits for the reset and retries instead of failing the build. Requests outside `next build` are never delayed.
+const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
+const BUILD_RESERVE = Math.max(0, Number(process.env.BUILD_API_RESERVE) || 100);
+const BUILD_RETRIES = 3;
+let buildPause: Promise<void> | null = null;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Seconds until the backend's rate window resets, from the draft-7 `RateLimit` header (default: a full minute). */
+const resetSeconds = (response: Response) => {
+  const reset = Number(/reset=(\d+)/.exec(response.headers.get("ratelimit") || "")?.[1]);
+  return Number.isFinite(reset) && reset >= 0 ? Math.min(reset, 60) : 60;
+};
+
+function pauseBuild(seconds: number) {
+  if (!buildPause) {
+    console.info(`[build] Pausing backend requests for ${seconds + 1}s to stay under the catalogue rate limit.`);
+    buildPause = sleep((seconds + 1) * 1000).then(() => {
+      buildPause = null;
+    });
+  }
+  return buildPause;
+}
+
+function paceBuild(response: Response) {
+  if (!BUILDING) return;
+  const remaining = Number(/remaining=(\d+)/.exec(response.headers.get("ratelimit") || "")?.[1]);
+  if (Number.isFinite(remaining) && remaining <= BUILD_RESERVE) void pauseBuild(resetSeconds(response));
+}
+
 export async function backend<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   if (!apiBase()) throw new StoreError("The store is not connected yet. Please check back soon.", 503);
   let response: Response;
-  try {
-    response = await fetch(`${apiBase()}${path}`, {
-      ...init,
-      cache: "no-store",
-      signal: AbortSignal.timeout(25000),
-      redirect: "error",
-    });
-  } catch {
-    throw new StoreError("We couldn’t reach the store. Please try again.", 503);
+  for (let attempt = 0; ; attempt++) {
+    if (BUILDING && buildPause) await buildPause;
+    try {
+      response = await fetch(`${apiBase()}${path}`, {
+        ...init,
+        cache: "no-store",
+        signal: AbortSignal.timeout(25000),
+        redirect: "error",
+      });
+    } catch {
+      throw new StoreError("We couldn’t reach the store. Please try again.", 503);
+    }
+    paceBuild(response);
+    if (!(BUILDING && response.status === 429 && attempt < BUILD_RETRIES)) break;
+    await response.body?.cancel();
+    await pauseBuild(resetSeconds(response));
   }
   let body: { success?: boolean; data?: T; error?: { message?: string; code?: string; details?: unknown } };
   try {
@@ -162,6 +204,21 @@ export async function getProductPage(params: Record<string, string>): Promise<Pr
   } catch {
     return null;
   }
+}
+
+const MAX_LIST_PAGES = 40; // 40 x 50 = 2,000 products, far above today's catalogue.
+
+/** Every active product, read page by page from GET /products (each page cached like the rest of the catalogue). */
+export async function getAllProducts(): Promise<Product[]> {
+  const first = await getProductPage({ limit: "50", page: "1", sort: "newest" });
+  if (!first) return [];
+  const pages = Math.min(first.pagination.totalPages || 1, MAX_LIST_PAGES);
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, i) => getProductPage({ limit: "50", page: String(i + 2), sort: "newest" })),
+  );
+  const seen = new Map<string, Product>();
+  for (const page of [first, ...rest]) for (const p of page?.items || []) seen.set(p.id, p);
+  return [...seen.values()];
 }
 
 // null = no such (active) product; other failures throw so they are not cached.

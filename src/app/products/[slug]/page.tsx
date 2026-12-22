@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCatalog, getProduct, getProductPage, getReviews } from "@/lib/store-api";
+import { getAllProducts, getCatalog, getProduct, getProductPage, getReviews } from "@/lib/store-api";
 import type { Product } from "@/lib/types";
 import { button } from "@/lib/ui";
 import { ProductDetail } from "@/components/product-detail";
@@ -14,10 +14,13 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Prebuild every product, not only the newest: shoppers arrive on any product from search or a shared link, and a
+// prebuilt page is served at once with its description in the <head>. New products still work: they get the App
+// Shell first and are cached after their first visit.
 export async function generateStaticParams() {
-  const catalog = await getCatalog();
-  const params = catalog.products.map((p) => ({ slug: p.slug }));
-  return params.length ? params : [{ slug: "_" }];
+  const products = await getAllProducts();
+  const list = products.length ? products : (await getCatalog()).products;
+  return list.length ? list.map((p) => ({ slug: p.slug })) : [{ slug: "_" }];
 }
 
 const origin = () => (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
