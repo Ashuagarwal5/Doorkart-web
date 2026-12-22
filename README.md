@@ -20,6 +20,18 @@ You can start editing the page by modifying `app/page.js`. The page auto-updates
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Tests
+
+- `npm test`: unit tests (`tests/`).
+- `npm run test:e2e`: browser tests with Playwright (`e2e/`), on a desktop and a phone screen. They only read: no sign-in, orders or reviews. They need the backend API running and a production build:
+
+  ```bash
+  npm run build
+  npm run test:e2e
+  ```
+
+  They start `next start` on port 3002 (`E2E_PORT` changes it). To test a server that is already running, set `E2E_BASE_URL`, for example `E2E_BASE_URL=http://localhost:3001`. The first time, install the browser with `npx playwright install chromium`. A failed run leaves screenshots and a trace in `test-results/`, and `npx playwright show-report` opens the report.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
