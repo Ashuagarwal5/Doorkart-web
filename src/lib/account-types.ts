@@ -172,3 +172,78 @@ export interface ApiFailure {
   code: string | null;
   details: unknown;
 }
+
+// ---- Reviews (GET/POST /account/reviews/...) ----
+
+export type ReviewStatus = "PENDING" | "PUBLISHED" | "REJECTED" | "HIDDEN";
+
+/** The shop's review rules, set in admin. Day counts of 0 mean no limit. */
+export interface ReviewPolicy {
+  enabled: boolean;
+  verifiedOnly: boolean;
+  requireApproval: boolean;
+  allowEditing: boolean;
+  requireCollectedPayment: boolean;
+  purchaseWindowDays: number;
+  editWindowDays: number;
+  maxContentLength: number;
+}
+
+export interface OwnReview {
+  id: string;
+  productId: string;
+  productName: string;
+  rating: number;
+  title: string;
+  content: string;
+  status: ReviewStatus;
+  verifiedPurchase: boolean;
+  moderationNote: string | null;
+  canEdit: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReviewEligibility {
+  product: { id: string; name: string };
+  policy: ReviewPolicy;
+  eligible: boolean;
+  existing: OwnReview | null;
+  previouslyDeleted: boolean;
+}
+
+export interface OwnReviewPage {
+  policy: ReviewPolicy;
+  items: OwnReview[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface ReviewInput {
+  rating: number;
+  title: string;
+  content: string;
+}
+
+// ---- Notifications inbox (GET /account/notifications) ----
+
+/** Where a notification leads. The backend sends a screen key from a fixed list, never a URL. */
+export type NotificationScreen = "ORDER_DETAIL" | "PRODUCT" | "MY_REVIEWS" | "ORDERS" | "NOTIFICATIONS" | "HOME";
+
+export interface InboxItem {
+  id: string;
+  eventKey: string;
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  targetScreen: NotificationScreen | string | null;
+  targetParams: Record<string, unknown> | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface InboxPage {
+  items: InboxItem[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  unreadCount: number;
+}

@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, MapPin, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { Bell, ChevronRight, LogOut, MapPin, MessageSquareText, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { AddressForm, AddressText } from "./address-form";
 import { OrderRow } from "./account-orders";
 import { api, setSignedIn, useSession } from "./session";
@@ -42,6 +42,7 @@ export function AccountPage() {
       <div className="grid gap-6">
         <Profile account={account} />
         <RecentOrders />
+        <MoreLinks />
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={signOut} className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:border-navy">
             <LogOut size={16} aria-hidden="true" /> Sign out
@@ -276,6 +277,30 @@ function DeleteAccount() {
         </button>
       </div>
     </div>
+  );
+}
+
+function MoreLinks() {
+  const row = "flex items-center gap-3 py-3 text-[15px] font-semibold text-navy hover:text-blue";
+  return (
+    <nav className={`${card} py-2 max-[560px]:py-1`} aria-label="More in your account">
+      <ul className="divide-y divide-border">
+        <li>
+          <Link href="/account/notifications" className={row}>
+            <Bell size={18} className="text-blue" aria-hidden="true" />
+            <span className="flex-1">Notifications</span>
+            <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
+          </Link>
+        </li>
+        <li>
+          <Link href="/account/reviews" className={row}>
+            <MessageSquareText size={18} className="text-blue" aria-hidden="true" />
+            <span className="flex-1">Your reviews</span>
+            <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
+          </Link>
+        </li>
+      </ul>
+    </nav>
   );
 }
 

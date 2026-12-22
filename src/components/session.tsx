@@ -5,7 +5,9 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { AccountProfile, ApiFailure } from "@/lib/account-types";
 
 type State = { status: "loading" | "ready"; account: AccountProfile | null };
-let state: State = { status: "loading", account: null };
+// The page's HTML is always rendered in this state, so hydration must start from it too (see useSession).
+const serverState: State = { status: "loading", account: null };
+let state: State = serverState;
 let started = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
@@ -34,7 +36,9 @@ export function useSession() {
       return () => listeners.delete(fn);
     },
     () => state,
-    () => state,
+    // A part of the page that hydrates late (streamed content) must still match its HTML, even when the
+    // session was already read for the parts that hydrated earlier; React then re-renders it with `state`.
+    () => serverState,
   );
   useEffect(() => {
     if (!started) {

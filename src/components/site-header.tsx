@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   ArrowRight,
+  Bell,
   ChevronDown,
   Heart,
   Home,
@@ -26,6 +27,7 @@ import { Brand } from "./brand";
 import { PinPicker } from "./pin-picker";
 import { Presence } from "./transition";
 import { useSession } from "./session";
+import { useUnreadCount } from "./inbox-store";
 import { storeRequest } from "@/lib/client-api";
 import { loadUnoptimized, money, productImage } from "@/lib/format";
 import { toShopInfo, whatsappLink } from "@/lib/shop";
@@ -384,6 +386,7 @@ export function SiteHeader({
   const { account } = useSession();
   const accountHref = account ? "/account" : "/signin";
   const accountName = account ? account.fullName?.split(" ")[0] || "Account" : null;
+  const unread = useUnreadCount(account?.id ?? null, pathname);
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -542,6 +545,12 @@ export function SiteHeader({
               <Heart size={20} />
               <CountBadge count={savedCount} />
             </Link>
+            {account && (
+              <Link className={iconButton} href="/account/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+                <Bell size={20} />
+                <CountBadge count={unread} />
+              </Link>
+            )}
             <Link className={`${iconButton} max-[760px]:hidden`} href={accountHref} aria-label={account ? `Your account (${accountName})` : "Sign in"}>
               <UserRound size={20} />
               {account && <span className="absolute right-1.5 bottom-1.5 size-2.5 rounded-full border-2 border-white bg-icon-mint" aria-hidden="true" />}
@@ -767,6 +776,13 @@ export function SiteHeader({
                       <PackageSearch size={18} /> {account ? "Your orders" : "Track an order"}
                     </Link>
                   </li>
+                  {account && (
+                    <li>
+                      <Link href="/account/notifications" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-surface-soft">
+                        <Bell size={18} /> Notifications{unread > 0 ? ` (${unread} unread)` : ""}
+                      </Link>
+                    </li>
+                  )}
                   <li>
                     <Link href={accountHref} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-surface-soft">
                       <UserRound size={18} /> {account ? `Your account (${accountName})` : "Sign in"}
