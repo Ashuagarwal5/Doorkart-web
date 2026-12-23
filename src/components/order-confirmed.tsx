@@ -126,6 +126,12 @@ export function OrderConfirmed() {
               <dt className="text-text-muted">Delivery</dt>
               <dd>{o.deliveryChargePaise === 0 ? "Free" : money(o.deliveryChargePaise)}</dd>
             </div>
+            {o.discountPaise > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-text-muted">{o.couponCode ? `Coupon ${o.couponCode}` : "Discount"}</dt>
+                <dd>−{money(o.discountPaise)}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-base">
               <dt className="font-semibold text-navy">Pay on delivery</dt>
               <dd className="font-heading font-extrabold text-navy">{money(o.grandTotalPaise)}</dd>

@@ -64,7 +64,7 @@ function OrderSummary({ order }) {
       </div>
       {order.discountPaise > 0 && (
         <div className={summaryRow}>
-          <span>Discount</span>
+          <span>{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</span>
           <span>−{money(order.discountPaise)}</span>
         </div>
       )}

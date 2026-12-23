@@ -1,11 +1,13 @@
 import type { NextRequest } from "next/server";
-import { checkSameOrigin, fail, failFrom, json, publicCall, readJson } from "@/lib/bff";
+import { accountCall, checkSameOrigin, fail, failFrom, json, publicCall, readJson } from "@/lib/bff";
+import { cleanCode } from "@/lib/coupons";
 import type { CheckoutQuote } from "@/lib/account-types";
 
 /**
  * The exact total the backend would charge for this bag and delivery area right now (POST /checkout/quote),
  * including per-product delivery charges. Nothing is written. Checkout shows this and sends it back as
  * expectedTotalPaise, so the customer is never charged an amount they did not see.
+ * With a coupon code the backend must know the customer, so that request is made as the signed-in account.
  */
 export async function POST(request: NextRequest) {
   const blocked = checkSameOrigin(request);
@@ -28,6 +30,11 @@ export async function POST(request: NextRequest) {
       };
     }),
   };
+  const couponCode = cleanCode(body?.couponCode);
+  if (couponCode) {
+    const result = await accountCall<CheckoutQuote>(request, "/checkout/quote", { method: "POST", body: { ...quote, couponCode } });
+    return "response" in result ? result.response : json(result.data);
+  }
   try {
     return json(await publicCall<CheckoutQuote>(request, "/checkout/quote", quote));
   } catch (error) {
