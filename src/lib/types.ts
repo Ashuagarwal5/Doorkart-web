@@ -106,6 +106,28 @@ export interface Catalog {
   shop: Shop | null;
 }
 
+export type HomeSection = "PROMISES" | "CATEGORIES" | "PICKS" | "COLLECTIONS" | "ROWS" | "BUDGET" | "STORY" | "CONTACT";
+
+export interface HomeButton {
+  label: string;
+  target: "SHOP" | "CATEGORIES" | "ABOUT" | "CONTACT" | "CATEGORY";
+  categorySlug: string | null;
+}
+
+/** The home page the shop put together in the admin panel (GET /home-page). */
+export interface HomePageContent {
+  banner: {
+    heading: string;
+    text: string;
+    primaryButton: HomeButton;
+    secondaryButton: HomeButton | null;
+    image: { url: string; altText: string } | null;
+  };
+  collections: { title: string; text: string; items: { categorySlug: string; title: string; text: string; imageUrl: string | null }[] };
+  rows: { categorySlug: string; title: string; text: string }[];
+  sections: { key: HomeSection; visible: boolean }[];
+}
+
 export interface Review {
   id: string;
   rating: number;

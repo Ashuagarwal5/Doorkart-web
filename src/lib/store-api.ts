@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { sampleCategories as demoCategories, sampleProducts as demoProducts } from "./sample-catalog";
 import { categoryLabel, isHiddenCategory } from "./labels";
-import type { Catalog, Category, Product, ProductPage, ReviewPage, Shop } from "./types";
+import type { Catalog, Category, HomePageContent, Product, ProductPage, ReviewPage, Shop } from "./types";
 
 // Isolated preview data (JS module with loosely inferred types), used only when no API is configured.
 const sampleCategories = demoCategories as unknown as Category[];
@@ -179,6 +179,41 @@ export async function getCatalog(): Promise<Catalog> {
       shop: null,
     };
   }
+}
+
+// null = the shop has not changed its home page, or its backend is older than this feature (404).
+async function loadHomePage(): Promise<HomePageContent | null> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  let content: HomePageContent | null;
+  try {
+    ({ content } = await backend<{ content: HomePageContent | null }>("/home-page"));
+  } catch (error) {
+    if (error instanceof StoreError && error.status === 404) return null;
+    throw error;
+  }
+  if (!content) return null;
+  const image = content.banner.image;
+  const url = mediaUrl(image?.url);
+  return {
+    ...content,
+    banner: { ...content.banner, image: image && url ? { ...image, url } : null },
+    collections: { ...content.collections, items: content.collections.items.map((c) => ({ ...c, imageUrl: mediaUrl(c.imageUrl) })) },
+  };
+}
+
+// The last page this server read, so one failed request does not swap the shop's page for the standard one.
+let lastHomePage: HomePageContent | null = null;
+
+/** The shop's own home page (admin panel: Website home page). Null: show the standard page. */
+export async function getHomePage(): Promise<HomePageContent | null> {
+  if (!apiBase()) return null;
+  try {
+    lastHomePage = await loadHomePage();
+  } catch {
+    // Keep the last one.
+  }
+  return lastHomePage;
 }
 
 const LIST_KEYS = new Set(["page", "limit", "category", "featured", "new", "sort", "minPrice", "maxPrice", "inStock", "search", "brand"]);

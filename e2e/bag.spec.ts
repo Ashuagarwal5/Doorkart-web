@@ -9,9 +9,11 @@ test("a product card adds to the bag and changes the quantity in place", async (
   const card = page.locator("main article").filter({ has: page.getByRole("button", { name: /^Add .* to bag$/ }) }).first();
   const name = await card.getByRole("heading").innerText();
   const same = page.locator("main article").filter({ has: page.getByRole("heading", { name, exact: true }) }).first();
-  // The first click can come before the page is interactive, so try until the bag answers.
+  // The first click can come before the page is interactive, so try until the bag answers. A slow answer is not
+  // clicked again: the button is gone by then.
   await expect(async () => {
-    await same.getByRole("button", { name: /^Add .* to bag$/ }).click({ timeout: 1000 });
+    const add = same.getByRole("button", { name: /^Add .* to bag$/ });
+    if (await add.isVisible()) await add.click({ timeout: 1000 });
     await expect(same.getByRole("group")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(page.getByRole("dialog", { name: "Shopping bag" })).toHaveCount(0);
