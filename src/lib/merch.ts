@@ -1,6 +1,5 @@
-// Storefront merchandising content that the API does not (yet) hold: category colours, homepage collections
-// and budget tiles. Product data, prices and counts always come from the live API.
-// When the admin CMS from the master plan exists, these move there.
+// Storefront merchandising content that the API does not hold: category colours and budget tiles. Product data,
+// prices and counts always come from the live API; the rest of the home page is in home-page.ts.
 import { discountPercent } from "./format.js";
 import type { Category, CategoryRef, Product } from "./types";
 
@@ -45,16 +44,6 @@ export function categoryTint(category: Category, all: Category[]): Tint {
 
 export const topLevel = (categories: Category[]) =>
   categories.filter((c) => !c.parentId || !categories.some((p) => p.id === c.parentId));
-
-// Homepage collection cards: real categories in the store, shown only when they exist and have products.
-export const COLLECTIONS = [
-  { slug: "wedding-festive-decor", title: "Wedding & festive decoration", blurb: "Diyas, lights, backdrops and entrance sets." },
-  { slug: "party-lights-props", title: "Party lights & props", blurb: "Fairy lights, disco balls, balloons and more." },
-  { slug: "baby-shower-decor", title: "Baby shower", blurb: "Welcome-home and baby shower decoration." },
-] as const;
-
-// Category rail on the homepage (the "Fragrance corner").
-export const RAIL = { slug: "perfumes", title: "Fragrance corner", blurb: "Deodorants, perfumes and attars." } as const;
 
 // Shop-by-budget tiles. Prices in whole rupees; links use the shop's real price filter.
 export const BUDGETS = [
