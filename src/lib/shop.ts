@@ -8,6 +8,8 @@ export interface ShopInfo {
   email: string;
   address: string;
   hours: string | null;
+  /** The shop can tell customers when a sold-out product is back. */
+  stockAlerts: boolean;
 }
 
 export const toShopInfo = (shop: Shop | null | undefined): ShopInfo => ({
@@ -16,6 +18,7 @@ export const toShopInfo = (shop: Shop | null | undefined): ShopInfo => ({
   email: shop?.email || CONTACT.email,
   address: shop?.address || CONTACT.address,
   hours: shop?.hours || null,
+  stockAlerts: shop?.stockAlerts === true,
 });
 
 /** The town from the shop's address: its last comma-separated part ("Main market, Sambhar Lake" -> "Sambhar Lake"). */

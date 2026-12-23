@@ -2,15 +2,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
-import { Bell, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { discountPercent, loadUnoptimized, money, productImage } from "@/lib/format";
 import { TINT_CLASS, productTint } from "@/lib/merch";
 import type { Product } from "@/lib/types";
 import { maxQuantity, minQuantity } from "@/lib/cart";
 import { useCart } from "./store-provider";
-import { useShopInfo } from "./shop-info";
+import { NotifyCardButton } from "./notify-me";
 import { RatingBadge } from "./rating";
-import { whatsappLink } from "@/lib/shop";
 
 export function StoreImage({
   src,
@@ -64,7 +63,6 @@ export function ProductCard({
   priority?: boolean;
 }) {
   const { add, update, remove, ready, lines, toggleSaved, isSaved } = useCart();
-  const shop = useShopInfo();
   const quantity = lines.find((l) => l.key === product.id)?.quantity || 0;
   const full = quantity >= maxQuantity({ product, variant: null });
   // The first tap adds the product's minimum order quantity (usually 1); going below it takes the product out.
@@ -178,15 +176,7 @@ export function ProductCard({
               <ShoppingBag size={15} aria-hidden="true" /> Add to bag
             </button>
           ) : (
-            <a
-              href={whatsappLink(shop.whatsapp, `Hi DoorKart, please tell me when "${product.name}" is back in stock.`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-border bg-white text-[13px] font-semibold text-navy transition-colors hover:border-navy"
-              aria-label={`Sold out. Ask on WhatsApp to be told when ${product.name} is back`}
-            >
-              <Bell size={15} aria-hidden="true" /> Sold out · notify me
-            </a>
+            <NotifyCardButton product={product} />
           )}
         </div>
       </div>

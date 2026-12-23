@@ -80,6 +80,8 @@ export interface Shop {
   email?: string | null;
   address?: string | null;
   hours?: string | null;
+  /** Customers can ask for a message when a sold-out product is back. Missing on an older backend. */
+  stockAlerts?: boolean;
   privacyPolicyUrl?: string | null;
   termsUrl?: string | null;
 }

@@ -70,8 +70,10 @@ type CartContextValue = {
   lastAdded: string | null;
   openCart: () => void;
   closeCart: () => void;
-  /** "Added …" after a product card, or a message about the wishlist. */
+  /** "Added …" after a product card, or a message about the wishlist or a sold-out product. */
   notice: { name: string } | { message: string } | null;
+  /** Shows a small message for a few seconds. */
+  say: (message: string) => void;
   dismissNotice: () => void;
 };
 
@@ -165,6 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           openCart: () => setDrawerOpen(true),
           closeCart: () => setDrawerOpen(false),
           notice,
+          say,
           dismissNotice,
         }}
       >
