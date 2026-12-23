@@ -179,7 +179,7 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
             </div>
             {order.discountPaise > 0 && (
               <div className="flex justify-between">
-                <dt className="text-text-muted">Discount</dt>
+                <dt className="text-text-muted">{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</dt>
                 <dd>−{money(order.discountPaise)}</dd>
               </div>
             )}

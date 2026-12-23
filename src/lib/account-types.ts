@@ -81,6 +81,8 @@ export interface PublicOrder {
   subtotalPaise: number;
   deliveryChargePaise: number;
   discountPaise: number;
+  /** The coupon the discount came from. */
+  couponCode?: string | null;
   grandTotalPaise: number;
   createdAt: string;
 }
@@ -103,6 +105,21 @@ export interface CheckoutQuote {
   };
   minimumOrderPaise: number | null;
   minimumOrderShortfallPaise: number;
+  /** Only when a code was sent. A code that does not work leaves the totals without a discount. */
+  coupon?: { code: string; applied: boolean; discountPaise: number; problem: { reason: string; message: string; shortfallPaise?: number } | null } | null;
+}
+
+/** GET /checkout/coupons: a coupon the shop offers this customer at checkout. */
+export interface OfferedCoupon {
+  code: string;
+  type: "AMOUNT" | "PERCENT";
+  amountPaise: number | null;
+  percent: number | null;
+  maxDiscountPaise: number | null;
+  minimumOrderPaise: number;
+  firstOrderOnly: boolean;
+  /** Last day it works, YYYY-MM-DD in India. */
+  endsOn: string;
 }
 
 export interface OrderPage {

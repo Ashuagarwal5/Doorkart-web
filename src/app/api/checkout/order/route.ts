@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { accountCall, checkSameOrigin, fail, json, readJson, withImages } from "@/lib/bff";
+import { cleanCode } from "@/lib/coupons";
 import type { PublicOrder } from "@/lib/account-types";
 
 /**
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
   const customer = (body.customer || {}) as Record<string, unknown>;
   const address = (body.address || {}) as Record<string, unknown>;
   const items = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+  const couponCode = cleanCode(body.couponCode);
   const order = {
     clientRequestId: text(body.clientRequestId, 100),
     customer: { fullName: text(customer.fullName, 100), mobile: text(customer.mobile, 30) },
@@ -36,6 +38,7 @@ export async function POST(request: NextRequest) {
       };
     }),
     paymentMethod: "COD",
+    ...(couponCode ? { couponCode } : {}),
     ...(typeof body.expectedTotalPaise === "number" ? { expectedTotalPaise: Math.floor(body.expectedTotalPaise) } : {}),
   };
   const result = await accountCall<PublicOrder & { trackingToken?: string }>(request, "/orders", { method: "POST", body: order });

@@ -9,17 +9,34 @@ import { CartLineRow } from "./cart-line";
 import { StoreImage } from "./product-card";
 import { useDelivery } from "./delivery-store";
 import { Presence } from "./transition";
+import { CouponBox, useOffers } from "./checkout-coupon";
 import { useAddresses } from "./account-page";
 import { AddressForm, AddressText, areaTerms, areasForPin, useAreas } from "./address-form";
 import { ApiError, api, useSession } from "./session";
 import { money, productImage } from "@/lib/format";
 import { estimate, minimumShortfalls, type CartLine } from "@/lib/cart";
+import { cleanCode } from "@/lib/coupons";
 import type { AddressInput, CheckoutQuote, PublicOrder, SavedAddress } from "@/lib/account-types";
 
 // One request id per attempted order, kept until it succeeds or the order changes. Retrying after a network
 // failure sends the same id, so the backend returns the same order instead of creating a second one.
 const REQUEST_KEY = "doorkart.web.checkout-request.v1";
 export const RECEIPT_KEY = "doorkart.web.receipt.v2";
+// The chosen coupon code, so it is still there after a visit to the bag or the shop.
+const COUPON_KEY = "doorkart.web.coupon.v1";
+const savedCoupon = () => {
+  try {
+    return cleanCode(sessionStorage.getItem(COUPON_KEY));
+  } catch {
+    return "";
+  }
+};
+const saveCoupon = (code: string) => {
+  try {
+    if (code) sessionStorage.setItem(COUPON_KEY, code);
+    else sessionStorage.removeItem(COUPON_KEY);
+  } catch {}
+};
 
 function requestIdFor(fingerprint: string) {
   try {
@@ -63,6 +80,12 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retry?: boolean } | null>(null);
   const [quoteNonce, setQuoteNonce] = useState(0);
+  const offers = useOffers(!demo && !!account);
+  const [couponCode, setCouponCode] = useState(savedCoupon);
+  // A code the shop turned down. It stays in the box with the reason, but is not sent again.
+  const [refused, setRefused] = useState<{ code: string; message: string } | null>(null);
+  const code = offers.enabled ? couponCode : "";
+  const sentCode = refused?.code === code ? "" : code;
 
   // Usable addresses first: those whose PIN has a delivery area the shop can take orders for.
   const usable = (a: SavedAddress) => areasForPin(areas, a.pincode).length > 0;
@@ -74,12 +97,18 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   // The server's exact total (per-item delivery charges included) is what the customer sees and confirms.
   // The local estimate is only shown while the quote is loading.
   const estimateTotals = estimate(lines, area);
-  const quoteKey = area && checkStatus === "done" ? JSON.stringify([quoteNonce, area.id, address?.pincode, lines.map((l) => [l.product.id, l.variant?.id || null, l.quantity])]) : "";
-  const quote = useQuote(quoteKey, area?.id, address?.pincode, lines);
+  const quoteKey = area && lines.length && checkStatus === "done" ? JSON.stringify([quoteNonce, area.id, address?.pincode, lines.map((l) => [l.product.id, l.variant?.id || null, l.quantity]), code]) : "";
+  const quote = useQuote(quoteKey, area?.id, address?.pincode, lines, sentCode);
   const q = quote.key === quoteKey ? quote : null;
+  const checkingTotal = !!quoteKey && !q;
   const totals = q?.data
     ? { subtotalPaise: q.data.subtotalPaise, deliveryChargePaise: q.data.deliveryChargePaise, totalPaise: q.data.grandTotalPaise, minimumShortPaise: q.data.minimumOrderShortfallPaise }
     : estimateTotals;
+  const coupon = q?.data?.coupon;
+  const discountPaise = coupon?.applied ? coupon.discountPaise : null;
+  // Too small a bag may still grow, so that code is sent again with the next price check. Any other reason is final.
+  if (coupon?.problem && coupon.problem.reason !== "MINIMUM_ORDER" && !refused) setRefused({ code, message: coupon.problem.message });
+  const couponProblem = !code ? null : (refused?.message ?? coupon?.problem?.message ?? null);
   const short = minimumShortfalls(lines);
   const gone = Object.values(changes).includes("gone");
   const blockers = [
@@ -91,9 +120,17 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   const canPlace = !!address && !!area && !blockers.length && checkStatus === "done" && !!q?.data && !busy && !demo;
 
   const fingerprint = useMemo(
-    () => JSON.stringify([lines.map((l) => [l.key, l.quantity]), address?.id, area?.id, totals.totalPaise]),
-    [lines, address?.id, area?.id, totals.totalPaise],
+    () => JSON.stringify([lines.map((l) => [l.key, l.quantity]), address?.id, area?.id, totals.totalPaise, coupon?.applied ? coupon.code : null]),
+    [lines, address?.id, area?.id, totals.totalPaise, coupon],
   );
+
+  const chooseCoupon = (next: string) => {
+    setCouponCode(next);
+    saveCoupon(next);
+    setRefused(null);
+    setError(null);
+    setQuoteNonce((n) => n + 1);
+  };
 
   const choose = (id: string) => {
     setChosenId(id);
@@ -128,11 +165,13 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
       deliveryAreaId: area.id,
       items: lines.map((l) => ({ productId: l.product.id, ...(l.variant ? { variantId: l.variant.id } : {}), quantity: l.quantity })),
       paymentMethod: "COD",
+      ...(q.data.coupon?.applied ? { couponCode: q.data.coupon.code } : {}),
       expectedTotalPaise: q.data.grandTotalPaise,
     };
     try {
       const order = await api<PublicOrder>("/api/checkout/order", "POST", body, AbortSignal.timeout(45000));
       forgetRequest();
+      saveCoupon("");
       try {
         sessionStorage.setItem(RECEIPT_KEY, JSON.stringify(order));
       } catch {}
@@ -157,6 +196,13 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
         forgetRequest();
         setQuoteNonce((n) => n + 1);
         if (e.code === "PRICE_CHANGED" || e.code === "OUT_OF_STOCK" || e.code === "PRODUCT_UNAVAILABLE" || e.code === "PRODUCT_NOT_FOUND" || e.code === "BELOW_MINIMUM_QUANTITY") await check();
+        if (e.code === "COUPON_NOT_VALID") {
+          // It ended, was used up or was not for this customer after all: show the total without it.
+          // A bag that is now too small is told so by the new price check.
+          if ((e.details as { reason?: string } | null)?.reason !== "MINIMUM_ORDER") setRefused({ code, message: e.message });
+          setError({ message: `${e.message} Your order was not placed. Check the new total and place the order again.` });
+          return;
+        }
         setError({ message: e.code === "PRICE_CHANGED" ? "Prices or the delivery charge changed. We updated your bag: check the new total and place the order again." : e.message });
       }
     } finally {
@@ -337,15 +383,34 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
       {/* Summary */}
       <aside className="sticky top-36 rounded-[14px] border border-border bg-white p-5 max-[960px]:static" aria-label="Order summary">
         <h2 className="font-heading text-lg font-bold text-navy">Order summary</h2>
+        {offers.enabled && (
+          <CouponBox
+            offers={offers.coupons.filter((offer) => offer.code !== refused?.code)}
+            subtotalPaise={totals.subtotalPaise}
+            code={code}
+            discountPaise={discountPaise}
+            checking={checkingTotal}
+            problem={couponProblem}
+            disabled={busy}
+            onApply={chooseCoupon}
+            onRemove={() => chooseCoupon("")}
+          />
+        )}
         <dl className="mt-3 grid gap-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-text-muted">Subtotal ({lines.reduce((n, l) => n + l.quantity, 0)} items)</dt>
+            <dt className="text-text-muted">Subtotal ({count} {count === 1 ? "item" : "items"})</dt>
             <dd className="font-semibold text-navy">{money(totals.subtotalPaise)}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-text-muted">Delivery</dt>
             <dd className="font-semibold text-navy">{totals.deliveryChargePaise === null ? "Choose an address" : totals.deliveryChargePaise === 0 ? "Free" : money(totals.deliveryChargePaise)}</dd>
           </div>
+          {code && !couponProblem && (discountPaise !== null || checkingTotal) && (
+            <div className="flex justify-between gap-3">
+              <dt className="min-w-0 break-all text-text-muted">Coupon {code}</dt>
+              <dd className="flex-none font-semibold text-navy">{discountPaise === null ? "Checking…" : `−${money(discountPaise)}`}</dd>
+            </div>
+          )}
           <div className="mt-2 flex justify-between border-t border-border pt-3 text-base">
             <dt className="font-semibold text-navy">Total to pay on delivery</dt>
             <dd className="font-heading font-extrabold text-navy">{totals.totalPaise === null ? "—" : money(totals.totalPaise)}</dd>
@@ -422,15 +487,15 @@ function PlaceOrderBar({ total, label, disabled, onPlace }: { total: number | nu
   );
 }
 
-/** Asks the backend for the exact total whenever the bag, address or area changes (debounced). */
-function useQuote(key: string, areaId: string | undefined, pincode: string | undefined, lines: CartLine[]) {
+/** Asks the backend for the exact total whenever the bag, address, area or coupon changes (debounced). */
+function useQuote(key: string, areaId: string | undefined, pincode: string | undefined, lines: CartLine[], couponCode: string) {
   const [state, setState] = useState<{ key: string; data: CheckoutQuote | null; error: string | null }>({ key: "", data: null, error: null });
-  const [snapshot, setSnapshot] = useState({ key, areaId, pincode, lines });
-  if (snapshot.key !== key) setSnapshot({ key, areaId, pincode, lines });
+  const [snapshot, setSnapshot] = useState({ key, areaId, pincode, lines, couponCode });
+  if (snapshot.key !== key) setSnapshot({ key, areaId, pincode, lines, couponCode });
   useEffect(() => {
     if (!snapshot.key || !snapshot.areaId) return;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => {
+    const ask = (code: string) =>
       api<CheckoutQuote>(
         "/api/checkout/quote",
         "POST",
@@ -438,9 +503,17 @@ function useQuote(key: string, areaId: string | undefined, pincode: string | und
           deliveryAreaId: snapshot.areaId,
           pincode: snapshot.pincode,
           items: snapshot.lines.map((l) => ({ productId: l.product.id, ...(l.variant ? { variantId: l.variant.id } : {}), quantity: l.quantity })),
+          ...(code ? { couponCode: code } : {}),
         },
         controller.signal,
-      )
+      );
+    const timer = window.setTimeout(() => {
+      ask(snapshot.couponCode)
+        .catch(async (e) => {
+          // Too many wrong codes: the customer can still order, without a coupon.
+          if (!snapshot.couponCode || !(e instanceof ApiError) || e.status !== 429) throw e;
+          return { ...(await ask("")), coupon: { code: snapshot.couponCode, applied: false, discountPaise: 0, problem: { reason: "TOO_MANY_TRIES", message: e.message } } };
+        })
         .then((data) => setState({ key: snapshot.key, data, error: null }))
         .catch((e) => !controller.signal.aborted && setState({ key: snapshot.key, data: null, error: e instanceof Error ? e.message : "We couldn’t get the total." }));
     }, 300);
