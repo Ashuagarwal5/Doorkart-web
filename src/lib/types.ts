@@ -50,6 +50,8 @@ export interface Product {
   /** Set only while a sale is running. */
   salePricePaise?: number | null;
   saleEndsAt?: string | null;
+  /** Average of the published reviews; null when there are none. */
+  rating?: { average: number; count: number } | null;
   kind?: "STANDARD" | "COMBO";
   comboComponents?: { productId: string; productName: string; quantity: number }[];
   policy?: {

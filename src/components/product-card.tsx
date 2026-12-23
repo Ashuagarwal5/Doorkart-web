@@ -9,6 +9,7 @@ import type { Product } from "@/lib/types";
 import { maxQuantity, minQuantity } from "@/lib/cart";
 import { useCart } from "./store-provider";
 import { useShopInfo } from "./shop-info";
+import { RatingBadge } from "./rating";
 import { whatsappLink } from "@/lib/shop";
 
 export function StoreImage({
@@ -99,6 +100,7 @@ export function ProductCard({
             Sold out
           </span>
         )}
+        <RatingBadge rating={product.rating} />
         <button
           type="button"
           suppressHydrationWarning

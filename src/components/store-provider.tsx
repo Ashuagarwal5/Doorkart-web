@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, useSyncExt
 import { categoryLabel } from "@/lib/labels";
 import { MAX_LINES, MAX_PER_LINE, lineKey, maxQuantity, type CartLine, type CartVariant } from "@/lib/cart";
 import type { Product } from "@/lib/types";
+import { useWishlist } from "./use-wishlist";
 
 // The bag lives on this device (same as the app): a snapshot of each product for display, re-checked against
 // the live API on the bag and checkout pages. The backend is the only authority on price and stock.
@@ -61,13 +62,16 @@ type CartContextValue = {
   replaceLines: (lines: CartLine[]) => void;
   clear: () => void;
   saved: Product[];
+  /** The wishlist is kept in the signed-in customer's account (otherwise on this device). */
+  savedInAccount: boolean;
   toggleSaved: (product: Product) => void;
   isSaved: (id: string) => boolean;
   drawerOpen: boolean;
   lastAdded: string | null;
   openCart: () => void;
   closeCart: () => void;
-  notice: { name: string } | null;
+  /** "Added …" after a product card, or a message about the wishlist. */
+  notice: { name: string } | { message: string } | null;
   dismissNotice: () => void;
 };
 
@@ -79,10 +83,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [storageError, setStorageError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ name: string } | null>(null);
+  const [notice, setNotice] = useState<{ name: string } | { message: string } | null>(null);
+  const say = useCallback((message: string) => setNotice({ message }), []);
   const dismissNotice = useCallback(() => setNotice(null), []);
-  // Wishlist: saved on this device only (the store API has no wishlist yet).
+  // Wishlist: on this device, and in the account while signed in (use-wishlist.ts).
   const [saved, setSaved] = useState<Product[]>([]);
+  const { toggleSaved, inAccount } = useWishlist(ready, saved, setSaved, say);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -115,11 +121,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // The wishlist is a convenience; a full storage quota should not break shopping.
     }
   }, [saved, ready]);
-
-  const toggleSaved = (product: Product) => {
-    if (!ready) return;
-    setSaved((current) => (current.some((p) => p.id === product.id) ? current.filter((p) => p.id !== product.id) : [product, ...current].slice(0, 100)));
-  };
 
   const add = (product: Product, quantity = 1, variant: CartVariant | null = null, feedback: AddFeedback = "drawer") => {
     if (!ready || !product.inStock || !Number.isInteger(quantity) || quantity < 1) return;
@@ -156,6 +157,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           replaceLines: (next) => setLines(next),
           clear: () => setLines([]),
           saved,
+          savedInAccount: inAccount,
           toggleSaved,
           isSaved: (id) => saved.some((p) => p.id === id),
           drawerOpen,
