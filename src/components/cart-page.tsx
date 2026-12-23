@@ -4,6 +4,8 @@ import { ArrowRight, RefreshCw, ShoppingBag } from "lucide-react";
 import { useCart } from "./store-provider";
 import { useCartCheck } from "./cart-check";
 import { CartLineRow } from "./cart-line";
+import { DeliveryEstimate } from "./delivery-estimate";
+import { BagIdeas } from "./recently-viewed";
 import { money } from "@/lib/format";
 import { minimumShortfalls, subtotal } from "@/lib/cart";
 
@@ -20,6 +22,9 @@ export function CartPage({ demo = false }: { demo?: boolean }) {
         <Link href="/shop" className="inline-flex h-12 items-center gap-2 rounded-full bg-orange px-7 text-[15px] font-semibold text-navy hover:bg-orange-hover">
           Start shopping <ArrowRight size={17} />
         </Link>
+        <div className="w-full text-left">
+          <BagIdeas />
+        </div>
       </div>
     );
   const items = lines.reduce((n, l) => n + l.quantity, 0);
@@ -64,9 +69,8 @@ export function CartPage({ demo = false }: { demo?: boolean }) {
             <span className="text-text-muted">Subtotal</span>
             <strong className="text-navy">{money(subtotal(lines))}</strong>
           </div>
-          <div className="mt-2 flex justify-between text-sm">
-            <span className="text-text-muted">Delivery</span>
-            <span className="text-text-muted">Depends on your area</span>
+          <div className="mt-2">
+            <DeliveryEstimate lines={lines} showTotal />
           </div>
           {short.length > 0 && (
             <p className="mt-4 rounded-[12px] bg-orange-tint p-3 text-sm text-text">
@@ -89,6 +93,7 @@ export function CartPage({ demo = false }: { demo?: boolean }) {
           </Link>
         </aside>
       </div>
+      <BagIdeas />
     </>
   );
 }

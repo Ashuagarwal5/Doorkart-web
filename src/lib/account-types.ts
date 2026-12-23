@@ -39,6 +39,8 @@ export interface DeliveryArea {
   id: string;
   name: string;
   pincode: string | null;
+  /** Every PIN code of the area (`pincode` is only the first). */
+  pincodes?: string[];
   deliveryChargePaise: number;
   minimumOrderPaise: number | null;
   freeDeliveryThresholdPaise: number | null;
@@ -246,4 +248,14 @@ export interface InboxPage {
   items: InboxItem[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
   unreadCount: number;
+}
+
+/** POST /delivery/check: whether the shop delivers to a PIN code, and what it charges there. */
+export interface DeliveryCheck {
+  serviceable: boolean;
+  reason: string | null;
+  message?: string;
+  area: { id: string; name: string; deliveryChargePaise: number; minimumOrderPaise: number | null; freeDeliveryThresholdPaise: number | null } | null;
+  /** The shop delivers only within a distance here, so it confirms the exact place by phone. */
+  pinRequired: boolean;
 }

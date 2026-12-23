@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowLeft, Check, CircleX, MessageCircle, PenLine, RotateCcw, Undo2 } from "lucide-react";
 import { api } from "./session";
 import { useShopInfo } from "./shop-info";
+import { BuyAgain } from "./buy-again";
 import { loadUnoptimized, money } from "@/lib/format";
 import { whatsappLink } from "@/lib/shop";
 import {
@@ -187,6 +188,9 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
               <dd className="font-heading font-extrabold text-navy">{money(order.grandTotalPaise)}</dd>
             </div>
           </dl>
+          <div className="mt-4">
+            <BuyAgain items={order.items} />
+          </div>
         </section>
 
         <div className="grid gap-5">

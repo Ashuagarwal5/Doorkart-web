@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { getCatalog } from "@/lib/store-api";
 import { playStoreUrl } from "@/lib/site-config";
 import { CartDrawer } from "@/components/cart-drawer";
+import { BagNotice } from "@/components/bag-notice";
 import { ShopInfoProvider } from "@/components/shop-info";
 import { SiteSchema } from "@/components/site-schema";
 import "./globals.css";
@@ -66,6 +67,7 @@ async function StoreShell({ children }: { children: ReactNode }) {
       <main id="main">{children}</main>
       <SiteFooter categories={categories} shop={shop} playUrl={playStoreUrl()} />
       <CartDrawer />
+      <BagNotice />
       {/* After the page content, so its Suspense reveal never holds back anything visible. */}
       <Suspense fallback={null}>
         <PathSync />

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
-import { Bell, Check, Heart, ShoppingBag } from "lucide-react";
+import { Bell, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { discountPercent, loadUnoptimized, money, productImage } from "@/lib/format";
 import { TINT_CLASS, productTint } from "@/lib/merch";
 import type { Product } from "@/lib/types";
@@ -62,13 +62,14 @@ export function ProductCard({
   sizes?: string;
   priority?: boolean;
 }) {
-  const { add, ready, lines, toggleSaved, isSaved } = useCart();
+  const { add, update, remove, ready, lines, toggleSaved, isSaved } = useCart();
   const shop = useShopInfo();
   const quantity = lines.find((l) => l.key === product.id)?.quantity || 0;
   const full = quantity >= maxQuantity({ product, variant: null });
-  // The first tap adds the product's minimum order quantity (usually 1).
-  const step = quantity > 0 ? 1 : minQuantity({ product, variant: null });
-  const [added, setAdded] = useState(false);
+  // The first tap adds the product's minimum order quantity (usually 1); going below it takes the product out.
+  const min = minQuantity({ product, variant: null });
+  // "Add to bag" and the − 1 + control replace each other: keep keyboard focus on the one that appears.
+  const [touched, setTouched] = useState(false);
   const discount = discountPercent(product);
   const canAdd = ready && product.inStock && !full;
   const low = product.inStock && product.availableQuantity > 0 && product.availableQuantity <= LOW_STOCK;
@@ -125,26 +126,54 @@ export function ProductCard({
             </del>
           )}
         </p>
-        <p className="mt-1 h-[18px] text-xs leading-[18px]">
-          {low && <span className="font-semibold text-orange-text">Only {product.availableQuantity} left</span>}
-        </p>
-        <div className="mt-auto pt-2">
-          {product.inStock ? (
+        {(low || product.isBackorder) && product.inStock && (
+          <p className="mt-1 text-xs leading-[18px] font-semibold text-orange-text">{product.isBackorder ? "Delivered after restock" : `Only ${product.availableQuantity} left`}</p>
+        )}
+        <div className="mt-auto pt-3">
+          {product.inStock && quantity > 0 ? (
+            <div role="group" aria-label={`${product.name} in your bag`} className="flex h-10 items-center justify-between overflow-hidden rounded-full bg-blue-tint text-navy">
+              <button
+                type="button"
+                className="grid h-full w-11 place-items-center hover:bg-blue hover:text-white"
+                aria-label={quantity > min ? `One less ${product.name}` : `Remove ${product.name} from bag`}
+                onClick={() => {
+                  setTouched(true);
+                  if (quantity > min) update(product.id, quantity - 1);
+                  else remove(product.id);
+                }}
+              >
+                <Minus size={16} aria-hidden="true" />
+              </button>
+              <span className="text-sm font-bold" aria-live="polite">
+                {quantity}
+                <span className="sr-only"> in your bag</span>
+              </span>
+              <button
+                type="button"
+                autoFocus={touched}
+                className="grid h-full w-11 place-items-center enabled:hover:bg-blue enabled:hover:text-white"
+                aria-label={full ? `No more ${product.name} available` : `One more ${product.name}`}
+                disabled={full}
+                onClick={() => update(product.id, quantity + 1)}
+              >
+                <Plus size={16} aria-hidden="true" />
+              </button>
+            </div>
+          ) : product.inStock ? (
             <button
               type="button"
               suppressHydrationWarning
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-blue text-[13px] font-semibold text-white transition-colors duration-200 enabled:hover:bg-blue-hover enabled:active:scale-[0.98] disabled:bg-blue-tint disabled:text-blue disabled:opacity-100"
               disabled={ready && !canAdd}
-              aria-label={full ? `${product.name} is in your bag` : `Add ${product.name} to bag`}
+              autoFocus={touched}
+              aria-label={`Add ${product.name} to bag`}
               onClick={() => {
                 if (!canAdd) return;
-                add(product, step);
-                setAdded(true);
-                setTimeout(() => setAdded(false), 1400);
+                setTouched(true);
+                add(product, min, null, "notice");
               }}
             >
-              {added ? <Check size={15} aria-hidden="true" /> : <ShoppingBag size={15} aria-hidden="true" />}
-              {full ? "In your bag" : added ? "Added" : "Add to bag"}
+              <ShoppingBag size={15} aria-hidden="true" /> Add to bag
             </button>
           ) : (
             <a

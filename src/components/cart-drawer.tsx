@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { ArrowRight, ShoppingBag, X } from "lucide-react";
 import { useCart } from "./store-provider";
 import { CartLineRow } from "./cart-line";
+import { DeliveryEstimate } from "./delivery-estimate";
 import { Presence } from "./transition";
 import { money } from "@/lib/format";
 import { subtotal } from "@/lib/cart";
@@ -89,7 +90,9 @@ export function CartDrawer() {
                     <span className="text-sm font-semibold">Subtotal</span>
                     <strong className="font-heading text-xl">{money(subtotal(lines))}</strong>
                   </div>
-                  <p className="mt-1 mb-4 text-xs leading-[1.6] text-text-muted">Delivery charge depends on your area and is shown at checkout. Pay with Cash on Delivery.</p>
+                  <div className="mt-2 mb-4">
+                    <DeliveryEstimate lines={lines} />
+                  </div>
                   <Link href="/checkout" onClick={closeCart} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange text-[15px] font-semibold text-navy hover:bg-orange-hover">
                     Checkout <ArrowRight size={17} />
                   </Link>

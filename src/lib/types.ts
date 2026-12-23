@@ -43,6 +43,20 @@ export interface Product {
   isNew: boolean;
   inStock: boolean;
   availableQuantity: number;
+  /** Units on the shelf now; the rest of availableQuantity waits for a restock. */
+  readyQuantity?: number;
+  /** Can be ordered, but the shop restocks before it delivers. */
+  isBackorder?: boolean;
+  /** Set only while a sale is running. */
+  salePricePaise?: number | null;
+  saleEndsAt?: string | null;
+  kind?: "STANDARD" | "COMBO";
+  comboComponents?: { productId: string; productName: string; quantity: number }[];
+  policy?: {
+    delivery: { mode: "DEFAULT" | "FREE" | "CUSTOM"; chargePaise: number | null };
+    returnable: boolean;
+    returnDays: number | null;
+  };
   category: CategoryRef;
   images: ProductImage[];
 }
