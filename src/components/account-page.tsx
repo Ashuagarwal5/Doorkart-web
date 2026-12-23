@@ -2,8 +2,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronRight, LogOut, MapPin, MessageSquareText, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
-import { AddressForm, AddressText } from "./address-form";
+import { Bell, Heart, LogOut, MapPin, MessageSquareText, Package, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { AddressForm, AddressText, areasForPin, useAreas } from "./address-form";
+import { useKnownUnread } from "./inbox-store";
 import { OrderRow } from "./account-orders";
 import { api, setSignedIn, useSession } from "./session";
 import type { AccountProfile, AddressInput, OrderPage, SavedAddress } from "@/lib/account-types";
@@ -38,20 +39,52 @@ export function AccountPage() {
     );
 
   return (
-    <div className="grid grid-cols-[1fr_1.4fr] items-start gap-6 max-[900px]:grid-cols-1">
-      <div className="grid gap-6">
-        <Profile account={account} />
-        <RecentOrders />
-        <MoreLinks />
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={signOut} className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:border-navy">
-            <LogOut size={16} aria-hidden="true" /> Sign out
-          </button>
-          <DeleteAccount />
+    <div className="grid gap-6">
+      <QuickLinks />
+      <div className="grid grid-cols-[1fr_1.1fr] items-start gap-6 max-[900px]:grid-cols-1">
+        <div className="grid min-w-0 gap-6">
+          <Profile account={account} />
+          <RecentOrders />
         </div>
+        <Addresses />
       </div>
-      <Addresses />
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={signOut} className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:border-navy">
+          <LogOut size={16} aria-hidden="true" /> Sign out
+        </button>
+        <DeleteAccount />
+      </div>
     </div>
+  );
+}
+
+function QuickLinks() {
+  const unread = useKnownUnread();
+  const links = [
+    { href: "/account/orders", label: "Orders", icon: Package, note: "" },
+    { href: "/wishlist", label: "Wishlist", icon: Heart, note: "" },
+    { href: "/account/notifications", label: "Notifications", icon: Bell, note: unread ? String(unread) : "" },
+    { href: "/account/reviews", label: "Your reviews", icon: MessageSquareText, note: "" },
+  ];
+  return (
+    <nav aria-label="Your account">
+      <ul className="grid grid-cols-4 gap-4 max-[900px]:grid-cols-2 max-[900px]:gap-3">
+        {links.map(({ href, label, icon: Icon, note }) => (
+          <li key={href}>
+            <Link href={href} className="flex h-full items-center gap-3 rounded-[14px] bg-blue-tint p-4 text-[15px] font-semibold text-navy transition-colors hover:bg-blue hover:text-white max-[560px]:p-3 max-[560px]:text-sm">
+              <Icon size={20} className="flex-none" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{label}</span>
+              {note && (
+                <span className="flex-none rounded-full bg-orange px-2 py-0.5 text-xs font-bold text-navy">
+                  {note}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -154,6 +187,7 @@ export function useAddresses() {
 
 function Addresses() {
   const { list, loading, error, reload } = useAddresses();
+  const { areas, loading: areasLoading, error: areasError } = useAreas();
   const [editing, setEditing] = useState<SavedAddress | "new" | null>(null);
   const [actionError, setActionError] = useState("");
 
@@ -206,7 +240,7 @@ function Addresses() {
                 <strong className="text-[15px] text-navy">{a.fullName}</strong>
                 <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-medium text-navy">{a.label}</span>
                 {a.isDefault && <span className="rounded-full bg-blue px-2 py-0.5 text-xs font-medium text-white">Default</span>}
-                {!a.deliveryAreaId && <span className="rounded-full bg-orange-tint px-2 py-0.5 text-xs font-medium text-orange-text">No delivery area yet</span>}
+                {!areasLoading && !areasError && !areasForPin(areas, a.pincode).length && <span className="rounded-full bg-orange-tint px-2 py-0.5 text-xs font-medium text-orange-text">No online delivery yet</span>}
               </div>
               <AddressText address={a} />
               <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
@@ -277,30 +311,6 @@ function DeleteAccount() {
         </button>
       </div>
     </div>
-  );
-}
-
-function MoreLinks() {
-  const row = "flex items-center gap-3 py-3 text-[15px] font-semibold text-navy hover:text-blue";
-  return (
-    <nav className={`${card} py-2 max-[560px]:py-1`} aria-label="More in your account">
-      <ul className="divide-y divide-border">
-        <li>
-          <Link href="/account/notifications" className={row}>
-            <Bell size={18} className="text-blue" aria-hidden="true" />
-            <span className="flex-1">Notifications</span>
-            <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
-          </Link>
-        </li>
-        <li>
-          <Link href="/account/reviews" className={row}>
-            <MessageSquareText size={18} className="text-blue" aria-hidden="true" />
-            <span className="flex-1">Your reviews</span>
-            <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
-          </Link>
-        </li>
-      </ul>
-    </nav>
   );
 }
 

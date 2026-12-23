@@ -64,7 +64,7 @@ export function ProductTabs({
             </button>
           ))}
         </div>
-        <Link href={viewAll} className="group inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-hover">
+        <Link href={viewAll} className="group inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-hover max-[560px]:hidden">
           View all <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
@@ -102,6 +102,9 @@ export function ProductTabs({
           </p>
         )}
       </div>
+      <Link href={viewAll} className="mt-4 flex h-11 items-center justify-center gap-1.5 rounded-full border border-border text-sm font-semibold text-navy min-[561px]:hidden">
+        View all <ArrowRight size={15} aria-hidden="true" />
+      </Link>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   normalizeProduct,
   StoreError,
 } from "@/lib/store-api";
+import { searchProducts } from "@/lib/search-server";
 const result = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 function fail(error) {
@@ -26,6 +27,12 @@ export async function GET(request, context) {
   )
     return result({ error: "Not found" }, 404);
   try {
+    // "Best match" is the website's own order: the backend only sorts by date, price or name.
+    if (route === "products" && request.nextUrl.searchParams.get("sort") === "relevance") {
+      const found = await searchProducts(request.nextUrl.searchParams);
+      if (found) return result(found);
+      request.nextUrl.searchParams.set("sort", "newest");
+    }
     const token = request.headers.get("x-tracking-token");
     const data = await backend(`/${route}${request.nextUrl.search}`, {
       headers: token ? { "x-tracking-token": token } : {},

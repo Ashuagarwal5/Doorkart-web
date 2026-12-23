@@ -1,15 +1,18 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Lock, MapPin, Pencil, Plus, Wallet } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Lock, MapPin, Pencil, Plus, Wallet } from "lucide-react";
 import { useCart } from "./store-provider";
 import { useCartCheck } from "./cart-check";
 import { CartLineRow } from "./cart-line";
+import { StoreImage } from "./product-card";
+import { useDelivery } from "./delivery-store";
+import { Presence } from "./transition";
 import { useAddresses } from "./account-page";
 import { AddressForm, AddressText, areaTerms, areasForPin, useAreas } from "./address-form";
 import { ApiError, api, useSession } from "./session";
-import { money } from "@/lib/format";
+import { money, productImage } from "@/lib/format";
 import { estimate, minimumShortfalls, type CartLine } from "@/lib/cart";
 import type { AddressInput, CheckoutQuote, PublicOrder, SavedAddress } from "@/lib/account-types";
 
@@ -51,6 +54,10 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   const { list: addresses, loading: addressesLoading, reload } = useAddresses();
   const { areas, loading: areasLoading, error: areasError } = useAreas();
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const { pin } = useDelivery();
+  // With a usable address the step shows just that one; "Change" opens the list.
+  const [choosing, setChoosing] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<SavedAddress | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,12 +95,18 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
     [lines, address?.id, area?.id, totals.totalPaise],
   );
 
+  const choose = (id: string) => {
+    setChosenId(id);
+    setChoosing(false);
+  };
+
   async function saveAddress(input: AddressInput) {
     const saved = editing
       ? await api<SavedAddress>(`/api/account/addresses/${editing.id}`, "PATCH", input)
       : await api<SavedAddress>("/api/account/addresses", "POST", input);
     await reload();
     setChosenId(saved.id);
+    setChoosing(false);
     setAdding(false);
     setEditing(null);
   }
@@ -166,7 +179,14 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
     fullName: account?.fullName || "",
     phone: account?.mobile ? account.mobile.replace(/^\+91/, "") : "",
     isDefault: addresses.length === 0,
+    // The PIN they already checked on the site.
+    ...(pin ? { pincode: pin } : {}),
   };
+  const listAll = choosing || !address || !usable(address);
+  const count = lines.reduce((n, l) => n + l.quantity, 0);
+  // Anything the customer must see or fix opens the items by itself.
+  const showItems = itemsOpen || short.length > 0 || Object.values(changes).some(Boolean);
+  const placeLabel = busy ? "Placing your order…" : error?.retry ? "Try placing the order again" : "Place order";
 
   return (
     <div className="grid grid-cols-[1.5fr_1fr] items-start gap-8 max-[960px]:grid-cols-1">
@@ -193,7 +213,7 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
           ) : (
             <>
               <ul className="mt-4 grid gap-3" role="radiogroup" aria-label="Choose a delivery address">
-                {addresses.map((a) => {
+                {(listAll ? addresses : addresses.filter((a) => a.id === address?.id)).map((a) => {
                   const ok = usable(a);
                   const selected = address?.id === a.id;
                   return (
@@ -203,8 +223,8 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
                         aria-checked={selected}
                         aria-disabled={!ok}
                         tabIndex={ok ? 0 : -1}
-                        onClick={() => ok && setChosenId(a.id)}
-                        onKeyDown={(e) => ok && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setChosenId(a.id))}
+                        onClick={() => ok && choose(a.id)}
+                        onKeyDown={(e) => ok && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(a.id))}
                         className={`flex gap-3 rounded-[12px] border p-4 ${selected ? "border-blue bg-blue-tint/40 ring-1 ring-blue" : "border-border"} ${ok ? "cursor-pointer hover:border-navy" : "opacity-70"}`}
                       >
                         <span className={`mt-0.5 grid size-5 flex-none place-items-center rounded-full border-2 ${selected ? "border-blue bg-blue text-white" : "border-border"}`} aria-hidden="true">
@@ -230,7 +250,12 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
                   );
                 })}
               </ul>
-              {addresses.length < 10 && (
+              {!listAll && (
+                <button type="button" onClick={() => setChoosing(true)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+                  <MapPin size={15} aria-hidden="true" /> Deliver to a different address
+                </button>
+              )}
+              {listAll && addresses.length < 10 && (
                 <button type="button" onClick={() => setAdding(true)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
                   <Plus size={15} /> Add a new address
                 </button>
@@ -266,13 +291,32 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
               </button>
             )}
           </p>
-          <ul className="mt-2 divide-y divide-border">
-            {lines.map((line) => (
-              <li key={line.key}>
-                <CartLineRow line={line} change={changes[line.key] ?? null} compact />
-              </li>
-            ))}
-          </ul>
+          {showItems ? (
+            <ul className="mt-2 divide-y divide-border">
+              {lines.map((line) => (
+                <li key={line.key}>
+                  <CartLineRow line={line} change={changes[line.key] ?? null} compact />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <button type="button" onClick={() => setItemsOpen(true)} aria-expanded={false} className="mt-3 flex w-full items-center gap-3 rounded-[12px] border border-border p-3 text-left hover:border-navy">
+              <span className="flex flex-none -space-x-3 max-[560px]:space-x-0">
+                {lines.slice(0, 3).map((l) => (
+                  <span key={l.key} className="relative size-11 max-[560px]:[&:nth-child(n+2)]:hidden overflow-hidden rounded-[10px] border-2 border-white bg-surface-soft">
+                    <StoreImage src={productImage(l.product)} alt="" sizes="44px" className="object-contain p-1 mix-blend-multiply" />
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="line-clamp-1 font-semibold text-navy">{lines[0].product.name}</span>
+                <span className="text-text-muted">{lines.length > 1 ? `and ${lines.length - 1} more · ` : ""}{count} {count === 1 ? "piece" : "pieces"}</span>
+              </span>
+              <span className="inline-flex flex-none items-center gap-1 text-sm font-semibold text-blue">
+                <span className="max-[560px]:sr-only">Show items</span> <ChevronDown size={16} aria-hidden="true" />
+              </span>
+            </button>
+          )}
         </section>
 
         {/* 3. Payment */}
@@ -329,21 +373,52 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
           </p>
         )}
         {demo && <p className="mt-4 rounded-[12px] bg-orange-tint p-3 text-sm">This is the sample store. Orders can’t be placed.</p>}
+        {!address && !addressesLoading && !areasLoading && <p className="mt-4 text-center text-sm font-semibold text-navy">Add a delivery address to place your order.</p>}
         <button
+          id="place-order"
           type="button"
           onClick={placeOrder}
           disabled={!canPlace}
           className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange text-[15px] font-semibold text-navy transition-colors enabled:hover:bg-orange-hover disabled:bg-surface-soft disabled:text-text-muted disabled:opacity-100"
         >
           <Lock size={16} aria-hidden="true" />
-          {busy ? "Placing your order…" : error?.retry ? "Try placing the order again" : "Place order"}
+          {placeLabel}
         </button>
         <p className="mt-3 text-center text-xs leading-[1.6] text-text-muted">
           The shop confirms prices, stock and the delivery charge when the order is placed. You pay only when it arrives.
         </p>
         {account && <p className="mt-3 text-center text-xs text-text-muted">Ordering as {account.email}</p>}
       </aside>
+      <PlaceOrderBar total={totals.totalPaise} label={placeLabel} disabled={!canPlace} onPlace={placeOrder} />
     </div>
+  );
+}
+
+/** Phones: the total and "Place order" stay in reach while the summary with its own button is further down. */
+function PlaceOrderBar({ total, label, disabled, onPlace }: { total: number | null; label: string; disabled: boolean; onPlace: () => void }) {
+  const [show, setShow] = useState(false);
+  const observer = useRef<IntersectionObserver | null>(null);
+  useEffect(() => {
+    const target = document.getElementById("place-order");
+    if (!target) return;
+    observer.current = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top > 0), { rootMargin: "0px 0px -140px 0px" });
+    observer.current.observe(target);
+    return () => observer.current?.disconnect();
+  }, []);
+  return (
+    <Presence show={show && total !== null}>
+      {(visible) => (
+        <div className={`fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-40 flex items-center gap-4 border-t border-border bg-white px-4 py-3 transition-opacity duration-200 min-[901px]:hidden ${visible ? "opacity-100" : "opacity-0"}`}>
+          <p className="min-w-0 flex-1 text-xs text-text-muted">
+            Pay on delivery
+            <strong className="block font-heading text-lg leading-tight text-navy">{money(total ?? 0)}</strong>
+          </p>
+          <button type="button" onClick={onPlace} disabled={disabled} className="inline-flex h-12 flex-none items-center gap-2 rounded-full bg-orange px-6 text-[15px] font-semibold text-navy disabled:bg-surface-soft disabled:text-text-muted disabled:opacity-100">
+            <Lock size={16} aria-hidden="true" /> {label}
+          </button>
+        </div>
+      )}
+    </Presence>
   );
 }
 

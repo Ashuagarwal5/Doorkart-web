@@ -11,6 +11,7 @@ import { button } from "@/lib/ui";
 import { StoreImage } from "@/components/product-card";
 import { CategoryIcon } from "@/components/category-icon";
 import { ProductTabs, Row } from "@/components/home/product-tabs";
+import { SearchPrompt } from "@/components/home/search-prompt";
 import { ProductCard } from "@/components/product-card";
 
 // The town comes from the shop address in admin, so the title follows it if the shop moves.
@@ -91,8 +92,9 @@ export default async function Home() {
     <>
       {/* Hero */}
       <section className="bg-blue text-white" aria-labelledby="hero-title">
-        <div className="container grid grid-cols-[1.05fr_1fr] items-center gap-10 py-14 max-[900px]:grid-cols-1 max-[900px]:gap-8 max-[900px]:py-10">
-          <div>
+        <div className="container grid grid-cols-[1.05fr_1fr] items-center gap-10 py-14 max-[900px]:grid-cols-1 max-[900px]:gap-8 max-[900px]:py-10 max-[560px]:gap-6 max-[560px]:pt-5 max-[560px]:pb-6">
+          <div className="min-w-0">
+            <SearchPrompt />
             <p className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-[13px] font-medium">
               <Store size={14} aria-hidden="true" /> Your local shop, online
             </p>
@@ -173,33 +175,33 @@ export default async function Home() {
       )}
 
       {/* Three promise cards (factual only) */}
-      <section className="container mt-8" aria-label="Why shop with DoorKart">
-        <ul className="grid grid-cols-3 gap-4 max-[900px]:grid-cols-1 max-[900px]:gap-3">
-          <li className="flex items-center gap-4 rounded-[14px] bg-blue-tint p-5 max-[900px]:p-4">
-            <span className="grid size-12 flex-none place-items-center rounded-full bg-white text-blue">
+      <section className="container mt-8 max-[560px]:mt-5" aria-label="Why shop with DoorKart">
+        <ul className="grid grid-cols-3 gap-4 max-[900px]:gap-3 max-[560px]:gap-2">
+          <li className="flex items-center gap-4 rounded-[14px] bg-blue-tint p-5 max-[900px]:flex-col max-[900px]:gap-2 max-[900px]:p-4 max-[900px]:text-center max-[560px]:p-2.5">
+            <span className="grid size-12 flex-none max-[560px]:size-9 place-items-center rounded-full bg-white text-blue">
               <Store size={22} aria-hidden="true" />
             </span>
             <span>
-              <strong className="block font-heading text-base font-bold text-navy">Our own local shop</strong>
-              <span className="text-sm text-text-muted">{info.address}</span>
+              <strong className="block font-heading text-base font-bold text-navy max-[560px]:text-xs max-[560px]:leading-tight">Our own local shop</strong>
+              <span className="text-sm text-text-muted max-[560px]:hidden">{info.address}</span>
             </span>
           </li>
-          <li className="flex items-center gap-4 rounded-[14px] bg-orange-tint p-5 max-[900px]:p-4">
-            <span className="grid size-12 flex-none place-items-center rounded-full bg-white text-orange-text">
+          <li className="flex items-center gap-4 rounded-[14px] bg-orange-tint p-5 max-[900px]:flex-col max-[900px]:gap-2 max-[900px]:p-4 max-[900px]:text-center max-[560px]:p-2.5">
+            <span className="grid size-12 flex-none max-[560px]:size-9 place-items-center rounded-full bg-white text-orange-text">
               <Wallet size={22} aria-hidden="true" />
             </span>
             <span>
-              <strong className="block font-heading text-base font-bold text-navy">Cash on Delivery</strong>
-              <span className="text-sm text-text-muted">Pay in cash when your order arrives.</span>
+              <strong className="block font-heading text-base font-bold text-navy max-[560px]:text-xs max-[560px]:leading-tight">Cash on Delivery</strong>
+              <span className="text-sm text-text-muted max-[560px]:hidden">Pay in cash when your order arrives.</span>
             </span>
           </li>
-          <li className="flex items-center gap-4 rounded-[14px] bg-tint-mint p-5 max-[900px]:p-4">
-            <span className="grid size-12 flex-none place-items-center rounded-full bg-white text-icon-mint">
+          <li className="flex items-center gap-4 rounded-[14px] bg-tint-mint p-5 max-[900px]:flex-col max-[900px]:gap-2 max-[900px]:p-4 max-[900px]:text-center max-[560px]:p-2.5">
+            <span className="grid size-12 flex-none max-[560px]:size-9 place-items-center rounded-full bg-white text-icon-mint">
               <MessageCircle size={22} aria-hidden="true" />
             </span>
             <span>
-              <strong className="block font-heading text-base font-bold text-navy">Call or WhatsApp us</strong>
-              <span className="text-sm text-text-muted">
+              <strong className="block font-heading text-base font-bold text-navy max-[560px]:text-xs max-[560px]:leading-tight">Call or WhatsApp us</strong>
+              <span className="text-sm text-text-muted max-[560px]:hidden">
                 <a href={`tel:+91${info.phone}`} className="hover:text-blue">
                   +91 {info.phone}
                 </a>
@@ -247,7 +249,8 @@ export default async function Home() {
       {collections.length > 0 && (
         <section className={section} aria-labelledby="col-title">
           <Heading id="col-title" title="Shop by occasion" sub="Decoration for the days you celebrate." />
-          <ul className="grid grid-cols-3 gap-4 max-[900px]:grid-cols-1">
+          {/* Phones: one row to swipe instead of three tall cards. */}
+          <ul className="grid grid-cols-3 gap-4 max-[900px]:-mx-4 max-[900px]:flex max-[900px]:snap-x max-[900px]:snap-mandatory max-[900px]:gap-3 max-[900px]:overflow-x-auto max-[900px]:px-4 max-[900px]:scroll-px-4 max-[900px]:no-scrollbar">
             {collections.map((col, i) => {
               const page = collectionPages[i];
               const cat = bySlug.get(col.slug)!;
@@ -255,7 +258,7 @@ export default async function Home() {
               const images = (page?.items || []).filter((p) => p.images.length).slice(0, 3).map(productImage);
               const unique = [...new Set(images)];
               return (
-                <li key={col.slug}>
+                <li key={col.slug} className="max-[900px]:w-[min(78%,360px)] max-[900px]:flex-none max-[900px]:snap-start">
                   <Link href={`/categories/${col.slug}`} className={`group flex h-full flex-col overflow-hidden rounded-[14px] ${TINT_CLASS[tint].bg}`}>
                     <div className="relative aspect-[16/10]">
                       {unique[0] ? (
@@ -339,7 +342,7 @@ export default async function Home() {
               Read our story <ArrowRight size={16} />
             </Link>
           </div>
-          <ul className="grid grid-cols-2 gap-3 text-sm">
+          <ul className="grid grid-cols-2 gap-3 text-sm max-[760px]:hidden">
             {tops.slice(0, 6).map((c) => (
               <li key={c.id}>
                 <Link href={`/categories/${c.slug}`} className="flex items-center gap-3 rounded-[12px] bg-white/8 p-3 transition-colors hover:bg-white/15">

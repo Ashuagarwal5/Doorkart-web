@@ -92,6 +92,8 @@ export interface Pagination {
 export interface ProductPage {
   items: Product[];
   pagination: Pagination;
+  /** Only on "best match" searches: set when the results aren't an exact match. */
+  help?: { corrected: string | null; closest: boolean };
 }
 
 export interface Catalog {
