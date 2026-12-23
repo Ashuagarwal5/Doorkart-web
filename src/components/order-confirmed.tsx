@@ -70,8 +70,33 @@ export function OrderConfirmed() {
           Order <strong className="text-navy">{o.orderNumber}</strong>
           {!Number.isNaN(placed.getTime()) && ` · ${placed.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}`}
         </p>
-        <p className="mt-1 text-sm text-text-muted">The shop will confirm it and bring it to you. Please keep {money(o.grandTotalPaise)} ready in cash.</p>
+        <Link href={`/account/orders/${o.orderNumber}`} className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-blue px-6 text-sm font-semibold text-white hover:bg-blue-hover">
+          Track this order <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
+
+      <section className="mt-6" aria-labelledby="next-title">
+        <h2 id="next-title" className="font-heading text-lg font-bold text-navy">
+          What happens next
+        </h2>
+        <ol className="mt-3 grid grid-cols-3 gap-4 max-[760px]:grid-cols-1 max-[760px]:gap-3">
+          {[
+            ["The shop confirms", "We check your order. Until then you can cancel it on the order page."],
+            ["We pack and deliver", "You can follow each step on the order page."],
+            ["You pay in cash", `Please keep ${money(o.grandTotalPaise)} ready when it arrives.`],
+          ].map(([title, text], i) => (
+            <li key={title} className="flex gap-3 rounded-[14px] border border-border p-4 text-sm">
+              <span className="grid size-7 flex-none place-items-center rounded-full bg-blue-tint font-bold text-blue" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span>
+                <strong className="block text-navy">{title}</strong>
+                <span className="text-text-muted">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <div className="mt-6 grid grid-cols-[1.3fr_1fr] gap-5 max-[760px]:grid-cols-1">
         <section className="rounded-[14px] border border-border p-5" aria-labelledby="items-title">

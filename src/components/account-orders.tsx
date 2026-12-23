@@ -8,9 +8,10 @@ import { loadUnoptimized, money } from "@/lib/format";
 import { formatDate, orderLabel, orderTone, paymentLabel } from "@/lib/order-status";
 import type { OrderPage, PublicOrder } from "@/lib/account-types";
 
-export function OrderThumbs({ order, size = 48 }: { order: PublicOrder; size?: number }) {
-  const shown = order.items.filter((i) => i.productImage).slice(0, 3);
-  const more = order.items.length - shown.length;
+/** Photos of what was ordered; `single` shows just the first one. */
+export function OrderThumbs({ order, size = 48, single = false }: { order: PublicOrder; size?: number; single?: boolean }) {
+  const shown = order.items.filter((i) => i.productImage).slice(0, single ? 1 : 3);
+  const more = single ? 0 : order.items.length - shown.length;
   return (
     <span className="flex -space-x-2">
       {shown.map((i) => (
@@ -27,23 +28,28 @@ export function OrderThumbs({ order, size = 48 }: { order: PublicOrder; size?: n
   );
 }
 
+/** One order in a list: status and number, then what was bought, when, and the total. */
 export function OrderRow({ order }: { order: PublicOrder }) {
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
   return (
-    <Link href={`/account/orders/${order.orderNumber}`} className="flex items-center gap-4 rounded-[14px] border border-border bg-white p-4 transition-colors hover:border-navy max-[560px]:flex-wrap">
-      <OrderThumbs order={order} />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <strong className="text-[15px] text-navy">{order.orderNumber}</strong>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${orderTone(order.orderStatus)}`}>{orderLabel(order.orderStatus)}</span>
-        </span>
-        <span className="mt-0.5 block text-sm text-text-muted">
-          {formatDate(order.createdAt)} · {count} {count === 1 ? "item" : "items"} · {paymentLabel(order.paymentStatus)}
-        </span>
+    <Link href={`/account/orders/${order.orderNumber}`} className="block rounded-[14px] border border-border bg-white p-4 transition-colors hover:border-navy">
+      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${orderTone(order.orderStatus)}`}>{orderLabel(order.orderStatus)}</span>
+        <span className="text-xs whitespace-nowrap text-text-muted">{order.orderNumber}</span>
       </span>
-      <span className="flex items-center gap-2">
-        <strong className="font-heading text-navy">{money(order.grandTotalPaise)}</strong>
-        <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
+      <span className="mt-3 flex items-center gap-3">
+        <OrderThumbs order={order} single />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-1 text-[15px] font-semibold text-navy">{order.items[0]?.productName}</span>
+          <span className="block text-sm text-text-muted">
+            {count} {count === 1 ? "item" : "items"} · {formatDate(order.createdAt)}
+          </span>
+          <span className="block text-sm text-text-muted">{paymentLabel(order.paymentStatus)}</span>
+        </span>
+        <span className="flex flex-none items-center gap-1">
+          <strong className="font-heading text-navy">{money(order.grandTotalPaise)}</strong>
+          <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
+        </span>
       </span>
     </Link>
   );

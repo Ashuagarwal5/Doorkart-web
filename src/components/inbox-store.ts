@@ -34,6 +34,9 @@ export async function refreshUnread(force = false) {
   }
 }
 
+/** The count the header last read, without asking again. */
+export const useKnownUnread = () => useSyncExternalStore(subscribe, () => unread, () => 0);
+
 /** The unread count while someone is signed in (0 otherwise). `path` lets a page change trigger a refresh. */
 export function useUnreadCount(accountId: string | null, path: string) {
   const count = useSyncExternalStore(subscribe, () => unread, () => 0);

@@ -4,13 +4,17 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { ProductCard } from "./product-card";
+import { SearchHelp } from "./search-help";
+import { useShopInfo } from "./shop-info";
 import { Presence } from "./transition";
 import { storeRequest } from "@/lib/client-api";
+import { whatsappLink } from "@/lib/shop";
 import { PAGE_SIZE, topLevel } from "@/lib/merch";
 import type { Catalog, Category, Product, ProductPage } from "@/lib/types";
 import { button, buttonOutline } from "@/lib/ui";
 
 const SORTS = [
+  ["relevance", "Best match"], // only while searching
   ["newest", "Newest first"],
   ["price_asc", "Price: low to high"],
   ["price_desc", "Price: high to low"],
@@ -91,10 +95,13 @@ function CatalogView({
   params,
 }: CatalogProps & { params: Pick<URLSearchParams, "get" | "toString"> }) {
   const router = useRouter();
+  const shop = useShopInfo();
   const search = params.get("search") || "";
   const selected = category || params.get("category") || "";
   const sortParam = params.get("sort");
-  const sort: Sort = SORTS.some(([v]) => v === sortParam) ? (sortParam as Sort) : "newest";
+  const sorts = SORTS.filter(([v]) => v !== "relevance" || search);
+  const defaultSort: Sort = search ? "relevance" : "newest";
+  const sort: Sort = sorts.some(([v]) => v === sortParam) ? (sortParam as Sort) : defaultSort;
   const pageNumber = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const isNew = params.get("new") === "true";
   const inStock = params.get("inStock") === "true";
@@ -216,7 +223,7 @@ function CatalogView({
   if (inStock) activeFilters.push({ key: "inStock", label: "In stock", clear: { inStock: "" } });
   if (isNew) activeFilters.push({ key: "new", label: "New arrivals", clear: { new: "" } });
   if (featured) activeFilters.push({ key: "featured", label: "Featured", clear: { featured: "" } });
-  const hasFilters = activeFilters.length > 0 || sort !== "newest";
+  const hasFilters = activeFilters.length > 0 || sort !== defaultSort;
 
   const filters = (
     <FilterPanel
@@ -277,9 +284,9 @@ function CatalogView({
                   <select
                     className="h-10 appearance-none rounded-full border border-border bg-white pr-9 pl-4 text-sm font-medium text-navy hover:border-navy"
                     value={sort}
-                    onChange={(e) => update({ sort: e.target.value === "newest" ? "" : e.target.value })}
+                    onChange={(e) => update({ sort: e.target.value === defaultSort ? "" : e.target.value })}
                   >
-                    {SORTS.map(([v, l]) => (
+                    {sorts.map(([v, l]) => (
                       <option key={v} value={v}>
                         {l}
                       </option>
@@ -337,6 +344,7 @@ function CatalogView({
               </div>
             ) : items.length ? (
               <>
+                <SearchHelp term={search} help={result?.help} className="mb-5" />
                 <h2 className="sr-only">Products</h2>
                 <div className={gridClass}>
                   {items.map((p, i) => (
@@ -348,7 +356,7 @@ function CatalogView({
             ) : (
               <Empty
                 title={search ? `Nothing found for “${search}”.` : "No products match these filters."}
-                text="Try removing a filter, or start from one of these categories."
+                text={search ? "Check the spelling or try a shorter word. The shop may still have it, so you can also ask us." : "Try removing a filter, or start from one of these categories."}
                 actions={
                   <>
                     {hasFilters && (
@@ -359,6 +367,11 @@ function CatalogView({
                     <Link href="/shop" className={buttonOutline}>
                       All products <ArrowRight size={16} />
                     </Link>
+                    {search && (
+                      <a href={whatsappLink(shop.whatsapp, `Hi DoorKart, do you have "${search}"?`)} target="_blank" rel="noopener noreferrer" className={buttonOutline}>
+                        Ask on WhatsApp
+                      </a>
+                    )}
                   </>
                 }
               >
@@ -408,12 +421,12 @@ function CatalogView({
                   </>
                 ) : (
                   <ul className="grid gap-1">
-                    {SORTS.map(([v, l]) => (
+                    {sorts.map(([v, l]) => (
                       <li key={v}>
                         <button
                           type="button"
                           onClick={() => {
-                            update({ sort: v === "newest" ? "" : v });
+                            update({ sort: v === defaultSort ? "" : v });
                             setSheet(null);
                           }}
                           aria-pressed={sort === v}

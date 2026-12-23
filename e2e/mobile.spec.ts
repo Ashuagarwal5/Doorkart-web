@@ -10,6 +10,14 @@ test("bottom navigation and menu work on a phone", async ({ page }) => {
   await expect(page.getByRole("dialog").first()).toBeVisible();
 });
 
+test("the home page search field opens the search", async ({ page }) => {
+  await page.goto("/");
+  await expect(async () => {
+    await page.getByRole("button", { name: /What are you looking for/ }).click({ timeout: 1000 });
+    await expect(page.getByRole("dialog", { name: "Search DoorKart" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+});
+
 test("product page shows a sticky add-to-bag bar on a phone", async ({ page }) => {
   const item = await someProduct(page);
   test.skip(!item.inStock, "no product in stock");

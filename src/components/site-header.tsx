@@ -8,6 +8,7 @@ import {
   Bell,
   ChevronDown,
   Heart,
+  History,
   Home,
   LayoutGrid,
   Menu,
@@ -28,11 +29,13 @@ import { PinPicker } from "./pin-picker";
 import { Presence } from "./transition";
 import { useSession } from "./session";
 import { useUnreadCount } from "./inbox-store";
+import { clearSearches, rememberSearch, useRecentSearches } from "./recent-searches";
+import { SearchHelp } from "./search-help";
 import { storeRequest } from "@/lib/client-api";
 import { loadUnoptimized, money, productImage } from "@/lib/format";
 import { toShopInfo, whatsappLink } from "@/lib/shop";
 import { topLevel } from "@/lib/merch";
-import type { Category, Product, Shop } from "@/lib/types";
+import type { Category, Product, ProductPage, Shop } from "@/lib/types";
 
 export { Brand };
 
@@ -76,11 +79,12 @@ function PromiseBar({ shop, ordersHref }: { shop: Shop | null; ordersHref: strin
   );
 }
 
-type SearchState = { status: "idle" | "loading" | "done" | "error"; items: Product[]; error: string };
+type SearchState = { status: "idle" | "loading" | "done" | "error"; items: Product[]; total?: number; help?: ProductPage["help"]; error: string };
 
 // Live product search with debounce, thumbnails and keyboard navigation (Up/Down/Esc).
-function SearchOverlay({ open, onClose, categories, initial = "" }: { open: boolean; onClose: () => void; categories: Category[]; initial?: string }) {
+function SearchOverlay({ open, onClose, categories, shop, initial = "" }: { open: boolean; onClose: () => void; categories: Category[]; shop: Shop | null; initial?: string }) {
   const router = useRouter();
+  const recent = useRecentSearches();
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [term, setTerm] = useState(initial);
@@ -129,10 +133,10 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setState((s) => ({ ...s, status: "loading", error: "" }));
-      storeRequest(`/products?${new URLSearchParams({ search: q.slice(0, 100), limit: "6", sort: "newest" })}`, {
+      storeRequest(`/products?${new URLSearchParams({ search: q.slice(0, 100), limit: "6", sort: "relevance" })}`, {
         signal: controller.signal,
       })
-        .then((data: { items?: Product[] }) => setState({ status: "done", items: data.items || [], error: "" }))
+        .then((data: Partial<ProductPage>) => setState({ status: "done", items: data.items || [], total: data.pagination?.total, help: data.help, error: "" }))
         .catch((e: Error) => {
           if (!controller.signal.aborted) setState({ status: "error", items: [], error: e.message });
         });
@@ -149,8 +153,17 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!q) return;
-    router.push(`/shop?search=${encodeURIComponent(q)}`);
+    openResults(q);
+  };
+  // A finished search is remembered, and the field is empty next time (once the panel has faded out).
+  const finish = (value: string) => {
+    rememberSearch(value);
     onClose();
+    window.setTimeout(() => setTerm(""), 250);
+  };
+  const openResults = (value: string) => {
+    router.push(`/shop?search=${encodeURIComponent(value)}`);
+    finish(value);
   };
   const chip = "rounded-full bg-surface-soft px-4 py-2 text-sm font-medium text-navy hover:bg-blue-tint";
 
@@ -184,6 +197,23 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
               </form>
 
               <div className="pt-6" aria-live="polite">
+                {q.length < 2 && recent.length > 0 && (
+                  <div className="mb-6">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="font-heading text-sm font-bold text-navy">Recent searches</p>
+                      <button type="button" onClick={() => { clearSearches(); input.current?.focus(); }} className="px-1 text-sm font-semibold text-blue hover:underline" aria-label="Clear recent searches">
+                        Clear
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {recent.map((s) => (
+                        <button key={s} type="button" onClick={() => openResults(s)} data-result className={`${chip} inline-flex max-w-full items-center gap-2`}>
+                          <History size={15} className="flex-none text-text-muted" aria-hidden="true" /> <span className="truncate">{s}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {q.length < 2 && (
                   <div>
                     <p className="mb-3 font-heading text-sm font-bold text-navy">Popular categories</p>
@@ -227,15 +257,19 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
                   <div className="flex flex-col items-center gap-2 py-8 text-center">
                     <SearchX size={32} className="text-blue/60" />
                     <p className="display text-xl text-navy">Nothing found for “{q}”.</p>
-                    <p className="text-sm text-text-muted">Try a different word, or browse a category above.</p>
+                    <p className="text-sm text-text-muted">Check the spelling or try a shorter word. The shop may still have it.</p>
+                    <a href={whatsappLink(toShopInfo(shop).whatsapp, `Hi DoorKart, do you have "${q}"?`)} target="_blank" rel="noopener noreferrer" data-result className="mt-2 inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-semibold text-navy hover:border-navy">
+                      <MessageCircle size={16} aria-hidden="true" /> Ask on WhatsApp
+                    </a>
                   </div>
                 )}
                 {showing.status === "done" && showing.items.length > 0 && (
                   <>
+                    <SearchHelp term={q} help={showing.help} className="mb-3" />
                     <ul className="grid gap-1">
                       {showing.items.map((p) => (
                         <li key={p.id}>
-                          <Link href={`/products/${p.slug}`} onClick={onClose} data-result className="flex items-center gap-4 rounded-xl p-2 hover:bg-surface-soft focus-visible:bg-surface-soft">
+                          <Link href={`/products/${p.slug}`} onClick={() => finish(q)} data-result className="flex items-center gap-4 rounded-xl p-2 hover:bg-surface-soft focus-visible:bg-surface-soft">
                             <span className="relative size-16 flex-none overflow-hidden rounded-xl bg-surface-soft">
                               <Image src={productImage(p)} alt="" fill sizes="64px" className="object-contain p-1 mix-blend-multiply" unoptimized={loadUnoptimized(productImage(p))} />
                             </span>
@@ -248,8 +282,8 @@ function SearchOverlay({ open, onClose, categories, initial = "" }: { open: bool
                         </li>
                       ))}
                     </ul>
-                    <Link href={`/shop?search=${encodeURIComponent(q)}`} onClick={onClose} data-result className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue hover:underline">
-                      See all results for “{q}” <ArrowRight size={15} />
+                    <Link href={`/shop?search=${encodeURIComponent(q)}`} onClick={() => finish(q)} data-result className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue hover:underline">
+                      See all {showing.total && showing.total > showing.items.length ? `${showing.total} ` : ""}results <ArrowRight size={15} />
                     </Link>
                   </>
                 )}
@@ -404,6 +438,13 @@ export function SiteHeader({
   const megaTimer = useRef(0);
   const megaToggle = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false); // hover may already have opened the menu when the toggle is clicked
+
+  // The phone home page has its own search field, which opens this same search.
+  useEffect(() => {
+    const openSearch = () => setSearchOpen(true);
+    window.addEventListener("doorkart:search", openSearch);
+    return () => window.removeEventListener("doorkart:search", openSearch);
+  }, []);
 
   // Close menus when the route changes (state adjusted during render, not in an effect).
   const [lastPath, setLastPath] = useState(pathname);
@@ -645,7 +686,7 @@ export function SiteHeader({
         </Presence>
       </header>
 
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} categories={categories} />
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} categories={categories} shop={shop} />
 
       {/* Phone tab bar, like the DoorKart app: always within thumb reach. */}
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] min-[901px]:hidden" aria-label="Quick links">
