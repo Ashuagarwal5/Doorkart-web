@@ -2,11 +2,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Heart, LogOut, MapPin, MessageSquareText, Package, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { Bell, BellRing, Heart, LogOut, MapPin, MessageSquareText, Package, Pencil, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { AddressForm, AddressText, areasForPin, useAreas } from "./address-form";
 import { useKnownUnread } from "./inbox-store";
 import { OrderRow } from "./account-orders";
 import { api, setSignedIn, useSession } from "./session";
+import { useShopInfo } from "./shop-info";
 import type { AccountProfile, AddressInput, OrderPage, SavedAddress } from "@/lib/account-types";
 
 const card = "rounded-[14px] border border-border bg-white p-6 max-[560px]:p-4";
@@ -42,7 +43,7 @@ export function AccountPage() {
     <div className="grid gap-6">
       <QuickLinks />
       <div className="grid grid-cols-[1fr_1.1fr] items-start gap-6 max-[900px]:grid-cols-1">
-        <div className="grid min-w-0 gap-6">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Profile account={account} />
           <RecentOrders />
         </div>
@@ -60,15 +61,17 @@ export function AccountPage() {
 
 function QuickLinks() {
   const unread = useKnownUnread();
+  const { stockAlerts } = useShopInfo();
   const links = [
     { href: "/account/orders", label: "Orders", icon: Package, note: "" },
     { href: "/wishlist", label: "Wishlist", icon: Heart, note: "" },
     { href: "/account/notifications", label: "Notifications", icon: Bell, note: unread ? String(unread) : "" },
     { href: "/account/reviews", label: "Your reviews", icon: MessageSquareText, note: "" },
+    ...(stockAlerts ? [{ href: "/account/stock-alerts", label: "Stock alerts", icon: BellRing, note: "" }] : []),
   ];
   return (
     <nav aria-label="Your account">
-      <ul className="grid grid-cols-4 gap-4 max-[900px]:grid-cols-2 max-[900px]:gap-3">
+      <ul className={`grid gap-4 max-[900px]:grid-cols-2 max-[900px]:gap-3 ${stockAlerts ? "grid-cols-5 max-[900px]:[&>li:last-child]:col-span-2" : "grid-cols-4"}`}>
         {links.map(({ href, label, icon: Icon, note }) => (
           <li key={href}>
             <Link href={href} className="flex h-full items-center gap-3 rounded-[14px] bg-blue-tint p-4 text-[15px] font-semibold text-navy transition-colors hover:bg-blue hover:text-white max-[560px]:p-3 max-[560px]:text-sm">

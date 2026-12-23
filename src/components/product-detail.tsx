@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, Plus, RotateCcw, ShoppingBag, Store, Truck, Wallet, X, Zap } from "lucide-react";
 import { StoreImage } from "./product-card";
 import { Presence } from "./transition";
+import { NotifyPanel } from "./notify-me";
 import { useCart } from "./store-provider";
 import { useShopInfo } from "./shop-info";
 import { DeliveryAnswer, PinPicker } from "./pin-picker";
@@ -399,19 +400,11 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
               </button>
             </>
           ) : (
-            <div className="mt-5 flex gap-3">
-              <a
-                href={whatsappLink(shop.whatsapp, `Hi DoorKart, please tell me when "${product.name}" is back in stock.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-navy text-[15px] font-semibold text-white hover:bg-blue"
-              >
-                <Bell size={17} aria-hidden="true" /> Notify me on WhatsApp
-              </a>
+            <NotifyPanel product={product}>
               <button type="button" onClick={() => toggleSaved(product)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"} suppressHydrationWarning className="grid size-12 flex-none place-items-center rounded-full border border-border text-navy hover:border-navy">
                 <Heart size={19} className={saved ? "fill-orange text-orange" : ""} />
               </button>
-            </div>
+            </NotifyPanel>
           )}
           {inBag > 0 && (
             <Link className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue hover:underline" href="/cart">
