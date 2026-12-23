@@ -266,7 +266,8 @@ function SearchOverlay({ open, onClose, categories, shop, initial = "" }: { open
                 {showing.status === "done" && showing.items.length > 0 && (
                   <>
                     <SearchHelp term={q} help={showing.help} className="mb-3" />
-                    <ul className="grid gap-1">
+                    {/* grid-cols-1 lets long names shorten, so the price always fits on a phone. */}
+                    <ul className="grid grid-cols-1 gap-1">
                       {showing.items.map((p) => (
                         <li key={p.id}>
                           <Link href={`/products/${p.slug}`} onClick={() => finish(q)} data-result className="flex items-center gap-4 rounded-xl p-2 hover:bg-surface-soft focus-visible:bg-surface-soft">
@@ -277,7 +278,7 @@ function SearchOverlay({ open, onClose, categories, shop, initial = "" }: { open
                               <span className="block truncate text-[15px] font-medium text-text">{p.name}</span>
                               <span className="text-xs text-text-muted">{p.category.name}</span>
                             </span>
-                            <span className="text-sm font-bold text-navy">{money(p.sellingPricePaise)}</span>
+                            <span className="flex-none text-sm font-bold text-navy">{money(p.sellingPricePaise)}</span>
                           </Link>
                         </li>
                       ))}

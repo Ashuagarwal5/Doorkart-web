@@ -16,6 +16,11 @@ test("the home page search field opens the search", async ({ page }) => {
     await page.getByRole("button", { name: /What are you looking for/ }).click({ timeout: 1000 });
     await expect(page.getByRole("dialog", { name: "Search DoorKart" })).toBeVisible({ timeout: 1000 });
   }).toPass();
+  // Every suggestion's price fits on the screen, however long the product name is.
+  await page.getByRole("searchbox", { name: "Search products" }).fill("pen");
+  const prices = page.getByRole("dialog", { name: "Search DoorKart" }).locator("li [data-result] > span:last-child");
+  await expect(prices.first()).toBeVisible();
+  for (const price of await prices.all()) await expect(price).toBeInViewport({ ratio: 1 });
 });
 
 test("product page shows a sticky add-to-bag bar on a phone", async ({ page }) => {
