@@ -12,9 +12,10 @@ export default function Privacy() {
       </p>
       <h2>2. What is saved on your device</h2>
       <p>
-        Your shopping bag, wishlist, recently viewed products and the PIN code you enter are saved in your
-        browser’s local storage, so they are there when you come back. They are not sent to us until you
-        place an order. Clearing this site’s data in your browser removes them.
+        Your shopping bag, wishlist, recently viewed products, recent searches and the PIN code you enter are
+        saved in your browser’s local storage, so they are there when you come back. The website asks the
+        DoorKart store service for the current price and stock of those products, and whether we deliver to
+        that PIN code. Clearing this site’s data in your browser removes them.
       </p>
       <h2>3. Signing in</h2>
       <p>
@@ -26,7 +27,8 @@ export default function Privacy() {
       <p>
         When you place an order, your name, mobile number, delivery address, delivery area and the products
         you chose are sent to the DoorKart store service. Addresses you save, your orders and any return
-        requests are kept in your account so you can see them on the website and in the app. Payment is Cash
+        requests are kept in your account so you can see them on the website and in the app. While you are
+        signed in, your wishlist is also kept in your account; signing out removes it from the device. Payment is Cash
         on Delivery; this website does not collect bank or card details.
       </p>
       <h2>5. Technical information and analytics</h2>
@@ -57,8 +59,8 @@ export default function Privacy() {
         confirmed by the operator before launch.
       </p>
       <p>
-        Data stored only on your device, such as your shopping bag and wishlist, is not held by us and can
-        be removed by clearing site data in your browser.
+        Data stored only on your device, such as your shopping bag and a wishlist you made without signing
+        in, is not held by us and can be removed by clearing site data in your browser.
       </p>
       <h2>8. Operator and contact</h2>
       <p>

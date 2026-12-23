@@ -283,7 +283,7 @@ function DeleteAccount() {
     <div className="w-full rounded-[14px] border border-[#efc6bb] bg-[#fff3ef] p-4 text-sm">
       <p className="font-semibold text-[#8f2f21]">Delete your DoorKart account?</p>
       <p className="mt-1 text-text">
-        This removes your account, saved addresses and sign-ins on the website and in the app. It cannot be undone. Orders you already placed stay in the shop’s
+        This removes your account, wishlist, saved addresses and sign-ins on the website and in the app. It cannot be undone. Orders you already placed stay in the shop’s
         records. Type <strong>DELETE</strong> to confirm.
       </p>
       <input className={`${box} mt-3`} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="Type DELETE to confirm" />

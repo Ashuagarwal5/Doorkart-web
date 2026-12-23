@@ -9,6 +9,7 @@ import { useCart } from "./store-provider";
 import { useShopInfo } from "./shop-info";
 import { DeliveryAnswer, PinPicker } from "./pin-picker";
 import { ShareButton } from "./share-button";
+import { RatingLink } from "./rating";
 import { useDelivery } from "./delivery-store";
 import { discountPercent, money } from "@/lib/format";
 import { TINT_CLASS, productTint } from "@/lib/merch";
@@ -273,6 +274,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
             <ShareButton title={product.name} path={`/products/${product.slug}`} />
           </div>
           <h1 className="display mt-1 text-[clamp(1.5rem,2.6vw,2.125rem)] font-extrabold text-navy">{product.name}</h1>
+          <RatingLink rating={product.rating} />
 
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="font-heading text-[2rem] leading-none font-extrabold text-navy">{money(price)}</span>

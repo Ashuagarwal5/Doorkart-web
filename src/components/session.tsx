@@ -4,7 +4,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { AccountProfile, ApiFailure } from "@/lib/account-types";
 
-type State = { status: "loading" | "ready"; account: AccountProfile | null };
+/** `offline`: we couldn't ask who is signed in, so "no account" is not certain. */
+type State = { status: "loading" | "ready"; account: AccountProfile | null; offline?: boolean };
 // The page's HTML is always rendered in this state, so hydration must start from it too (see useSession).
 const serverState: State = { status: "loading", account: null };
 let state: State = serverState;
@@ -18,7 +19,7 @@ export async function refreshSession() {
     const data = await res.json();
     state = { status: "ready", account: data?.account ?? null };
   } catch {
-    state = { status: "ready", account: null };
+    state = { status: "ready", account: null, offline: true };
   }
   emit();
   return state.account;
