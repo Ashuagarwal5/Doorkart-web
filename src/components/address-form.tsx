@@ -31,7 +31,7 @@ export function useAreas() {
 }
 
 /** The backend only accepts an order when the area's PIN code equals the address PIN code. */
-export const areasForPin = (areas: DeliveryArea[], pincode: string) => areas.filter((a) => a.pincode !== null && a.pincode === pincode);
+export const areasForPin = (areas: DeliveryArea[], pincode: string) => areas.filter((a) => a.pincode === pincode || !!a.pincodes?.includes(pincode));
 
 export function areaTerms(area: DeliveryArea) {
   return [

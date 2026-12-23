@@ -156,7 +156,7 @@ async function ProductContent({ params }: Props) {
             <h2 id="related-title" className="display text-[clamp(1.375rem,2.2vw,1.75rem)] font-extrabold text-navy">
               More from {product.category.name}
             </h2>
-            <Link href={`/categories/${product.category.slug}`} className="text-sm font-semibold text-blue hover:underline">
+            <Link href={`/categories/${product.category.slug}`} className="flex-none text-sm font-semibold text-blue hover:underline">
               View all
             </Link>
           </div>

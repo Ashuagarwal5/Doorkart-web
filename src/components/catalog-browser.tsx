@@ -665,7 +665,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (n: number) => void }) {
   // 1 … 4 5 6 … 12
   const numbers = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
-  const cell = "grid h-10 min-w-10 place-items-center rounded-full px-3 text-sm font-semibold";
+  const cell = "inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap";
   return (
     <nav className="mt-10 flex flex-wrap items-center justify-center gap-1.5" aria-label="Product pages">
       <button type="button" className={`${cell} gap-1 border border-border text-navy enabled:hover:border-navy`} disabled={page <= 1} onClick={() => onPage(page - 1)}>

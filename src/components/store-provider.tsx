@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { categoryLabel } from "@/lib/labels";
 import { MAX_LINES, MAX_PER_LINE, lineKey, maxQuantity, type CartLine, type CartVariant } from "@/lib/cart";
 import type { Product } from "@/lib/types";
@@ -47,12 +47,15 @@ function readLines(raw: unknown): CartLine[] {
   return [...unique.values()];
 }
 
+/** What the shopper sees after adding: the bag drawer, a small message, or nothing. */
+type AddFeedback = "drawer" | "notice" | "silent";
+
 type CartContextValue = {
   lines: CartLine[];
   ready: boolean;
   storageError: boolean;
   count: number;
-  add: (product: Product, quantity?: number, variant?: CartVariant | null) => void;
+  add: (product: Product, quantity?: number, variant?: CartVariant | null, feedback?: AddFeedback) => void;
   update: (key: string, quantity: number) => void;
   remove: (key: string) => void;
   replaceLines: (lines: CartLine[]) => void;
@@ -64,6 +67,8 @@ type CartContextValue = {
   lastAdded: string | null;
   openCart: () => void;
   closeCart: () => void;
+  notice: { name: string } | null;
+  dismissNotice: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -74,6 +79,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [storageError, setStorageError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ name: string } | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   // Wishlist: saved on this device only (the store API has no wishlist yet).
   const [saved, setSaved] = useState<Product[]>([]);
 
@@ -114,7 +121,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSaved((current) => (current.some((p) => p.id === product.id) ? current.filter((p) => p.id !== product.id) : [product, ...current].slice(0, 100)));
   };
 
-  const add = (product: Product, quantity = 1, variant: CartVariant | null = null) => {
+  const add = (product: Product, quantity = 1, variant: CartVariant | null = null, feedback: AddFeedback = "drawer") => {
     if (!ready || !product.inStock || !Number.isInteger(quantity) || quantity < 1) return;
     const key = lineKey(product.id, variant?.id);
     setLines((current) => {
@@ -126,7 +133,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return existing ? current.map((l) => (l.key === key ? { key, product, variant, quantity: next } : l)) : [...current, { key, product, variant, quantity: next }];
     });
     setLastAdded(key);
-    setDrawerOpen(true);
+    if (feedback === "drawer") setDrawerOpen(true);
+    if (feedback === "notice") setNotice({ name: product.name });
   };
 
   const update = (key: string, quantity: number) => {
@@ -154,6 +162,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           lastAdded,
           openCart: () => setDrawerOpen(true),
           closeCart: () => setDrawerOpen(false),
+          notice,
+          dismissNotice,
         }}
       >
         {children}

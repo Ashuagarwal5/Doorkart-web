@@ -1,20 +1,24 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, Plus, ShoppingBag, Store, Wallet, X, Zap } from "lucide-react";
+import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, Plus, RotateCcw, ShoppingBag, Store, Truck, Wallet, X, Zap } from "lucide-react";
 import { StoreImage } from "./product-card";
 import { Presence } from "./transition";
 import { useCart } from "./store-provider";
 import { useShopInfo } from "./shop-info";
-import { PinPicker } from "./pin-picker";
+import { DeliveryAnswer, PinPicker } from "./pin-picker";
+import { ShareButton } from "./share-button";
+import { useDelivery } from "./delivery-store";
 import { discountPercent, money } from "@/lib/format";
 import { TINT_CLASS, productTint } from "@/lib/merch";
 import { buyableVariants, lineKey, maxQuantity, minQuantity } from "@/lib/cart";
 import { whatsappLink } from "@/lib/shop";
+import { descriptionBlocks } from "@/lib/description";
 import type { Product, ProductImage } from "@/lib/types";
 
 const LOW_STOCK = 5;
+const saleEnd = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const placeholder = (product: Product): ProductImage[] => [{ url: "/assets/product-placeholder.svg", altText: product.name, mediaType: "IMAGE" }];
 
 function Lightbox({ media, index, onIndex, onClose, name, visible }: { media: ProductImage[]; index: number; onIndex: (i: number) => void; onClose: () => void; name: string; visible: boolean }) {
@@ -96,9 +100,9 @@ function Gallery({ product, media, tint }: { product: Product; media: ProductIma
   };
 
   return (
-    <div className={media.length > 1 ? "grid grid-cols-[72px_1fr] gap-3 max-[760px]:block" : ""}>
+    <div className={media.length > 1 ? "grid grid-cols-[72px_1fr] gap-3 max-[760px]:flex max-[760px]:flex-col max-[760px]:gap-0" : ""}>
       {media.length > 1 && (
-        <div className="flex flex-col gap-2.5 max-[760px]:order-2 max-[760px]:mt-3 max-[760px]:flex-row max-[760px]:overflow-x-auto max-[760px]:no-scrollbar" role="group" aria-label="Product images">
+        <div className="flex flex-col gap-2.5 max-[760px]:order-2 max-[760px]:mt-1 max-[760px]:flex-row max-[760px]:p-1.5 max-[760px]:overflow-x-auto max-[760px]:no-scrollbar" role="group" aria-label="Product images">
           {media.map((image, i) => (
             <button
               key={`${image.url}-${i}`}
@@ -161,7 +165,28 @@ function Gallery({ product, media, tint }: { product: Product; media: ProductIma
   );
 }
 
-function Accordion({ items }: { items: { title: string; body: string }[] }) {
+function Description({ text }: { text: string }) {
+  return (
+    <div className="grid gap-3">
+      {descriptionBlocks(text).map((block, i) =>
+        block.type === "text" ? (
+          <p key={i}>{block.text}</p>
+        ) : (
+          <ul key={i} className="grid list-disc gap-1.5 pl-5 marker:text-blue">
+            {block.items.map((item, n) => (
+              <li key={n}>
+                {item.label && <strong className="font-semibold text-navy">{item.label}: </strong>}
+                {item.text}
+              </li>
+            ))}
+          </ul>
+        ),
+      )}
+    </div>
+  );
+}
+
+function Accordion({ items }: { items: { title: string; body: ReactNode }[] }) {
   return (
     <div className="divide-y divide-border border-y border-border">
       {items.map((item, i) => (
@@ -199,6 +224,10 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
   const canAdd = ready && product.inStock && stockLeft > 0 && available >= quantity && quantity >= (inBag > 0 ? 1 : minQty);
   const low = product.inStock && stockLeft > 0 && stockLeft <= LOW_STOCK;
   const saved = ready && isSaved(product.id);
+  const { pin } = useDelivery();
+  const returnDays = product.policy?.returnable ? product.policy.returnDays : null;
+  const ownDelivery = product.policy?.delivery;
+  const combo = product.kind === "COMBO" ? product.comboComponents || [] : [];
   const tint = TINT_CLASS[productTint(product.category)].bg;
   const label = !product.inStock ? "Sold out" : available === 0 ? "All in your bag" : added ? "Added to bag" : "Add to bag";
 
@@ -222,7 +251,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
     .filter(Boolean)
     .join("\n");
   const info = [
-    ...(product.description ? [{ title: "Description", body: product.description }] : []),
+    ...(product.description ? [{ title: "Description", body: <Description text={product.description} /> }] : []),
     { title: "Details", body: details },
     {
       title: "Delivery & payment",
@@ -233,10 +262,16 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
   return (
     <>
       <div className="grid grid-cols-[1.05fr_1fr] items-start gap-12 max-[1050px]:gap-8 max-[900px]:grid-cols-1 max-[900px]:gap-6">
-        <Gallery product={product} media={media} tint={tint} />
+        {/* The photos stay in view while the longer details column scrolls. */}
+        <div className="min-w-0 min-[901px]:sticky min-[901px]:top-36">
+          <Gallery product={product} media={media} tint={tint} />
+        </div>
 
-        <div className="min-[901px]:sticky min-[901px]:top-36">
-          {product.brand && <p className="text-sm font-semibold text-blue">{product.brand}</p>}
+        <div className="min-w-0">
+          <div className="flex min-h-9 items-center justify-between gap-3">
+            <p className="text-sm font-semibold text-blue">{product.brand}</p>
+            <ShareButton title={product.name} path={`/products/${product.slug}`} />
+          </div>
           <h1 className="display mt-1 text-[clamp(1.5rem,2.6vw,2.125rem)] font-extrabold text-navy">{product.name}</h1>
 
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -254,10 +289,13 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
           {discount > 0 && (
             <p className="mt-1.5 text-sm font-semibold text-orange-text">You save {money(mrp - price)} on MRP</p>
           )}
+          {!pack && product.saleEndsAt && <p className="mt-1.5 text-sm font-semibold text-navy">Sale price until {saleEnd.format(new Date(product.saleEndsAt))}</p>}
 
-          <p className={`mt-4 inline-flex items-center gap-2 text-sm font-semibold ${!product.inStock ? "text-text-muted" : low ? "text-orange-text" : "text-icon-mint"}`} role="status">
+          <p className={`mt-4 inline-flex items-center gap-2 text-sm font-semibold ${!product.inStock ? "text-text-muted" : low || product.isBackorder ? "text-orange-text" : "text-icon-mint"}`} role="status">
             {!product.inStock ? (
               "Out of stock"
+            ) : product.isBackorder ? (
+              "You can order this now. We deliver it after we restock."
             ) : (
               <>
                 <Check size={16} aria-hidden="true" /> {low ? `In stock · only ${stockLeft} left` : "In stock"}
@@ -271,11 +309,24 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
             </p>
           )}
 
+          {combo.length > 0 && (
+            <div className="mt-5 rounded-[14px] border border-border p-4 text-sm">
+              <h2 className="font-heading text-[15px] font-bold text-navy">In this combo</h2>
+              <ul className="mt-2 grid gap-1">
+                {combo.map((c) => (
+                  <li key={c.productId}>
+                    {c.quantity} × {c.productName}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {packs.length > 0 && product.inStock && (
             <fieldset className="mt-5">
               <legend className="mb-2 text-sm font-semibold text-navy">Pack size</legend>
               <div className="flex flex-wrap gap-2">
-                {[{ id: "", label: "Single", sellingPricePaise: product.sellingPricePaise, availableQuantity: product.availableQuantity }, ...packs].map((v) => (
+                {[{ id: "", label: "Single", sellingPricePaise: product.sellingPricePaise, availableQuantity: product.availableQuantity, unitsPerPack: 1 }, ...packs].map((v) => (
                   <button
                     key={v.id || "single"}
                     type="button"
@@ -288,7 +339,10 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
                     className={`rounded-[12px] border px-4 py-2 text-left text-sm ${packId === v.id ? "border-blue bg-blue-tint text-navy ring-1 ring-blue" : "border-border text-navy hover:border-navy"} disabled:opacity-50`}
                   >
                     <span className="block font-semibold">{v.label}</span>
-                    <span className="text-text-muted">{money(v.sellingPricePaise)}</span>
+                    <span className="text-text-muted">
+                      {money(v.sellingPricePaise)}
+                      {v.unitsPerPack > 1 && ` · ${money(Math.round(v.sellingPricePaise / v.unitsPerPack))} each`}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -366,12 +420,29 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
           <div className="mt-6 grid gap-3 rounded-[14px] bg-surface-soft p-4 text-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="font-semibold text-navy">Check delivery to your area</span>
-              <PinPicker compact />
+              <PinPicker compact align="right" />
             </div>
+            {pin && (
+              <div className="leading-[1.6]" aria-live="polite">
+                <DeliveryAnswer />
+              </div>
+            )}
             <ul className="grid gap-2.5 border-t border-border pt-3 text-text">
               <li className="flex items-start gap-3">
                 <Wallet size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" /> Cash on Delivery: pay when it arrives.
               </li>
+              {ownDelivery && ownDelivery.mode !== "DEFAULT" && (
+                <li className="flex items-start gap-3">
+                  <Truck size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
+                  {ownDelivery.mode === "FREE" || !ownDelivery.chargePaise ? "Free delivery on this item." : `Delivery for this item: ${money(ownDelivery.chargePaise)}.`}
+                </li>
+              )}
+              {product.policy && (
+                <li className="flex items-start gap-3">
+                  <RotateCcw size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
+                  {returnDays ? `Return requests accepted within ${returnDays} ${returnDays === 1 ? "day" : "days"} of delivery.` : "This item can’t be returned."}
+                </li>
+              )}
               <li className="flex items-start gap-3">
                 <Store size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" /> Sold and delivered by our own shop.
               </li>

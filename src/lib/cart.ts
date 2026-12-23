@@ -58,13 +58,14 @@ export interface DeliveryRule {
 /** Same as the backend: free delivery from the threshold up; the minimum order is checked on the subtotal. */
 export function estimate(lines: CartLine[], rule: DeliveryRule | null) {
   const sub = subtotal(lines);
-  if (!rule) return { subtotalPaise: sub, deliveryChargePaise: null, totalPaise: null, minimumShortPaise: 0 };
+  if (!rule) return { subtotalPaise: sub, deliveryChargePaise: null, totalPaise: null, minimumShortPaise: 0, toFreeDeliveryPaise: 0 };
   const free = rule.freeDeliveryThresholdPaise !== null && sub >= rule.freeDeliveryThresholdPaise;
   const delivery = free ? 0 : rule.deliveryChargePaise;
   return {
     subtotalPaise: sub,
     deliveryChargePaise: delivery,
     totalPaise: sub + delivery,
+    toFreeDeliveryPaise: rule.freeDeliveryThresholdPaise !== null && !free ? rule.freeDeliveryThresholdPaise - sub : 0,
     minimumShortPaise: rule.minimumOrderPaise !== null && sub < rule.minimumOrderPaise ? rule.minimumOrderPaise - sub : 0,
   };
 }
@@ -104,4 +105,37 @@ export function revalidateLines(lines: CartLine[], fresh: Product[]): { lines: C
     return updated;
   });
   return { lines: next, changes };
+}
+
+/** A product with its own (or free) delivery setting: the area's charge alone can't give the total, checkout can. */
+export const hasOwnDeliveryCharge = (lines: Pick<CartLine, "product">[]) =>
+  lines.some((l) => l.product.policy && l.product.policy.delivery.mode !== "DEFAULT");
+
+/**
+ * "Buy again": yesterday's order lines with today's products. Quantities are kept within today's stock and minimum;
+ * products or packs that are gone or sold out are listed by name instead.
+ */
+export function buyAgain(items: { productId: string; variantId: string | null; productName: string; quantity: number }[], fresh: Product[]) {
+  const byId = new Map(fresh.map((p) => [p.id, p]));
+  const lines: CartLine[] = [];
+  const missing: string[] = [];
+  for (const item of items) {
+    const product = byId.get(item.productId);
+    const variant = product && item.variantId ? buyableVariants(product).find((v) => v.id === item.variantId) || null : null;
+    const max = product?.inStock ? maxQuantity({ product, variant }) : 0;
+    if (!product || (item.variantId && !variant) || max < 1) {
+      missing.push(item.productName);
+      continue;
+    }
+    const quantity = Math.min(max, Math.max(item.quantity, minQuantity({ product, variant })));
+    lines.push({ key: lineKey(product.id, variant?.id), product, variant, quantity });
+  }
+  return { lines, missing };
+}
+
+/** Remembered products with today's data; one the shop no longer lists (among those asked for) shows as sold out. */
+export function mergeFresh(list: Product[], fresh: Product[], asked: string[]): Product[] {
+  const byId = new Map(fresh.map((p) => [p.id, p]));
+  const checked = new Set(asked);
+  return list.map((p) => byId.get(p.id) || (checked.has(p.id) ? { ...p, inStock: false, availableQuantity: 0 } : p));
 }
