@@ -21,3 +21,16 @@ test("robots.txt and the sitemap list the shop's pages", async ({ request }) => 
   expect(xml).toContain("/products/");
   expect(xml).toContain("/categories/");
 });
+
+test("the home page says \"Most bought\" only when the shop has such a list", async ({ page }) => {
+  const response = await page.request.get("/api/store/most-bought");
+  // 404: a backend without this list.
+  const items: { slug: string }[] = response.ok() ? (await response.json()).items : [];
+  await page.goto("/");
+  await expect(page.getByRole("tablist", { name: "Product lists" })).toBeVisible();
+  const tab = page.getByRole("tab", { name: "Most bought" });
+  if (!items.length) return expect(tab).toHaveCount(0);
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Bought by the most customers in the last 90 days.")).toBeVisible();
+  await expect(page.getByRole("tabpanel").locator(`a[href="/products/${items[0].slug}"]`).first()).toBeVisible();
+});

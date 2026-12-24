@@ -67,7 +67,7 @@ Measured from the dev machine to `https://api.doorkart.in/api/v1` (server IP is 
 - Fix product name "Elephent Soft Toys" (slug `elephent-soft-toys`; changing the slug needs a redirect).
 - Confirm the orders endpoint treats `clientRequestId` as an idempotency key (the storefront relies on this to retry safely after a lost response). Not verifiable without a staging order.
 - Enable response compression and consider hosting the API in the same region as the storefront.
-- No subcategories, bestseller ranking, variants, wishlist or newsletter endpoint exist; "Best Sellers" is the curated featured set.
+- No subcategories, variants, wishlist or newsletter endpoint exist. The home page's "Most bought" tab comes from `GET /most-bought` and is hidden until enough has been sold.
 
 ## 6. Requires business approval
 - Privacy Policy and Terms are marked "Draft — pending business review" and stay marked until approved. Operator details and final commerce policies must be completed before public orders.
