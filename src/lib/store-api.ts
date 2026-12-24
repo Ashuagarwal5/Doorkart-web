@@ -241,6 +241,32 @@ export async function getProductPage(params: Record<string, string>): Promise<Pr
   }
 }
 
+async function loadMostBought(): Promise<Product[]> {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  try {
+    const { items } = await backend<{ items: Product[] }>("/most-bought");
+    return items.map(toListItem);
+  } catch (error) {
+    // A backend older than this feature.
+    if (error instanceof StoreError && error.status === 404) return [];
+    throw error;
+  }
+}
+
+/**
+ * What customers really bought most (delivered orders, counted by the backend). Empty until enough has been sold, and
+ * whenever the backend cannot say: the website never fills this list with something else.
+ */
+export async function getMostBought(): Promise<Product[]> {
+  if (!apiBase()) return [];
+  try {
+    return await loadMostBought();
+  } catch {
+    return [];
+  }
+}
+
 const MAX_LIST_PAGES = 40; // 40 x 50 = 2,000 products, far above today's catalogue.
 
 /** Every active product, read page by page from GET /products (each page cached like the rest of the catalogue). */

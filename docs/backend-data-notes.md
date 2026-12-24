@@ -27,8 +27,10 @@ These are problems in the store data, not in the storefront code. The storefront
   instant first page on the shop), but filters, search and sorting still wait on the API.
 
 ## 5. Not supported by the data model
-- No subcategories (categories have no parent), no popularity/bestseller ranking, no product variants in use,
-  no wishlist, no newsletter endpoint. "Best Sellers" in the nav is the curated `isFeatured` set (`/shop?featured=true`).
+- No subcategories (categories have no parent), no product variants in use,
+  no wishlist, no newsletter endpoint. `isFeatured` (`/shop?featured=true`) is the shop's own choice, not a sales ranking.
+- Most bought: `GET /most-bought` counts real delivered orders (last 90 days, by number of different customers). It is empty
+  until 4 products were each bought by 3 customers; the home page tab is hidden then, and on a backend without it (404).
 
 ## Dev-only QA aid
 `MOCK_CATEGORIES=40` in `.env.development.local` appends fake categories to the catalogue in `next dev` only

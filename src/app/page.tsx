@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MessageCircle, Phone, Smartphone, Store, Wallet } from "lucide-react";
-import { getCatalog, getHomePage, getProductPage } from "@/lib/store-api";
+import { getCatalog, getHomePage, getMostBought, getProductPage } from "@/lib/store-api";
 import { productImage } from "@/lib/format";
 import { resolveHome } from "@/lib/home-page";
 import { BUDGETS, TINT_CLASS, bestOffers, categoryTint, topLevel, type Tint } from "@/lib/merch";
@@ -73,8 +73,9 @@ export default async function Home() {
   const { banner, collections, rows, sections } = resolveHome(savedHome, categories);
   const heroCats = banner.image ? [] : tops.slice(0, 3);
 
-  // Every list below is a cached GET /products call (same 60 s cache as the catalogue).
-  const [featured, fresh, rowPages, heroPages, collectionPages] = await Promise.all([
+  // Every list below is a cached backend call (same 60 s cache as the catalogue).
+  const [bought, featured, fresh, rowPages, heroPages, collectionPages] = await Promise.all([
+    getMostBought(),
     getProductPage({ featured: "true", limit: "10", sort: "newest" }),
     getProductPage({ new: "true", limit: "10", sort: "newest" }),
     Promise.all(rows.map((r) => getProductPage({ category: r.categorySlug, limit: "10", sort: "newest" }))),
@@ -160,7 +161,7 @@ export default async function Home() {
           Picked for you
         </h2>
         <ProductTabs
-          initial={{ featured: featuredItems, new: newItems, offers }}
+          initial={{ bought, featured: featuredItems, new: newItems, offers }}
           chips={tops.map((c) => ({ slug: c.slug, name: c.name }))}
         />
       </section>

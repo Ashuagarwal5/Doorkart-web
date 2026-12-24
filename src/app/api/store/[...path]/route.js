@@ -21,7 +21,7 @@ export async function GET(request, context) {
   const { path } = await context.params;
   const route = path.join("/");
   if (
-    !/^(products|categories|delivery-areas|shop|orders\/(DK|BN)-\d{8}-\d{4,})$/.test(
+    !/^(products|most-bought|categories|delivery-areas|shop|orders\/(DK|BN)-\d{8}-\d{4,})$/.test(
       route,
     )
   )
@@ -37,7 +37,7 @@ export async function GET(request, context) {
     const data = await backend(`/${route}${request.nextUrl.search}`, {
       headers: token ? { "x-tracking-token": token } : {},
     });
-    if (route === "products") {
+    if (route === "products" || route === "most-bought") {
       const page = data;
       return result({ ...page, items: page.items.map(normalizeProduct) });
     }
