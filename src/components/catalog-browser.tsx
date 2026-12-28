@@ -73,7 +73,8 @@ export function CatalogBrowser(props: CatalogProps) {
   );
 }
 
-function QuerySync({ onQuery }: { onQuery: (value: string) => void }) {
+/** Tells `onQuery` the page's query string, now and after every change. Render it inside its own Suspense. */
+export function QuerySync({ onQuery }: { onQuery: (value: string) => void }) {
   const value = useSearchParams().toString();
   useEffect(() => {
     onQuery(value);
@@ -305,7 +306,7 @@ function CatalogView({
                   <button
                     type="button"
                     onClick={() => update(f.clear)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-blue px-3 text-[13px] font-medium text-white hover:bg-blue-hover"
+                    className="tap relative inline-flex h-8 items-center gap-1.5 rounded-full bg-blue px-3 text-[13px] font-medium text-white hover:bg-blue-hover"
                     aria-label={`Remove filter ${f.label}`}
                   >
                     {f.label} <X size={13} aria-hidden="true" />
@@ -313,7 +314,7 @@ function CatalogView({
                 </li>
               ))}
               <li>
-                <button type="button" onClick={reset} className="px-2 text-[13px] font-semibold text-blue underline-offset-4 hover:underline">
+                <button type="button" onClick={reset} className="tap relative px-2 text-[13px] font-semibold text-blue underline-offset-4 hover:underline">
                   Clear all
                 </button>
               </li>
@@ -338,7 +339,7 @@ function CatalogView({
                     <div className="aspect-square animate-pulse rounded-[10px] bg-surface-soft" />
                     <span className="mt-3 block h-3 w-4/5 animate-pulse rounded bg-surface-soft" />
                     <span className="mt-2 block h-3 w-2/5 animate-pulse rounded bg-surface-soft" />
-                    <span className="mt-4 block h-10 animate-pulse rounded-full bg-surface-soft" />
+                    <span className="mt-4 block h-11 animate-pulse rounded-full bg-surface-soft" />
                   </div>
                 ))}
               </div>
@@ -442,7 +443,7 @@ function CatalogView({
               <div className="flex gap-3 border-t border-border p-4">
                 <button
                   type="button"
-                  className={`${buttonOutline} flex-1`}
+                  className={`${buttonOutline} flex-none`}
                   onClick={() => {
                     reset();
                     setSheet(null);
@@ -450,7 +451,7 @@ function CatalogView({
                 >
                   Clear all
                 </button>
-                <button type="button" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-blue px-5 text-sm font-semibold text-white" onClick={() => setSheet(null)}>
+                <button type="button" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-blue px-4 text-sm font-semibold whitespace-nowrap text-white" onClick={() => setSheet(null)}>
                   Show {loading ? "results" : `${total} ${total === 1 ? "product" : "products"}`}
                 </button>
               </div>
@@ -463,7 +464,7 @@ function CatalogView({
 }
 
 const pill =
-  "inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-white px-4 text-sm font-semibold text-navy hover:border-navy";
+  "inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-white px-4 text-sm font-semibold text-navy hover:border-navy";
 
 function SearchBox({ search, onSearch }: { search: string; onSearch: (value: string) => void }) {
   return (
@@ -678,7 +679,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (n: number) => void }) {
   // 1 … 4 5 6 … 12
   const numbers = [...new Set([1, page - 1, page, page + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
-  const cell = "inline-flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap";
+  const cell = "inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap";
   return (
     <nav className="mt-10 flex flex-wrap items-center justify-center gap-1.5" aria-label="Product pages">
       <button type="button" className={`${cell} gap-1 border border-border text-navy enabled:hover:border-navy`} disabled={page <= 1} onClick={() => onPage(page - 1)}>

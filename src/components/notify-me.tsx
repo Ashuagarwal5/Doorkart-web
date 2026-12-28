@@ -13,7 +13,7 @@ const useWhatsapp = (product: Product) => whatsappLink(useShopInfo().whatsapp, `
 export function NotifyCardButton({ product }: { product: Product }) {
   const { available, waiting, busy, toggle } = useStockAlert(product);
   const whatsapp = useWhatsapp(product);
-  const look = "inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold transition-colors";
+  const look = "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold transition-colors";
   if (!available)
     return (
       <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`${look} border-border bg-white text-navy hover:border-navy`} aria-label={`Sold out. Ask on WhatsApp to be told when ${product.name} is back`}>

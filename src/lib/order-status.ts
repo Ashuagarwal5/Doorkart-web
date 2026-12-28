@@ -33,7 +33,9 @@ const PAYMENT_LABELS: Record<string, string> = {
   COLLECTED: "Paid",
   REFUNDED: "Refunded",
 };
-export const paymentLabel = (status: string) => PAYMENT_LABELS[status] || status.replaceAll("_", " ").toLowerCase();
+/** A cancelled order that was never paid has nothing to pay, whatever its payment state says. */
+export const paymentLabel = (status: string, orderStatus = "") =>
+  status === "PENDING" && orderStatus === "CANCELLED" ? "Nothing to pay" : PAYMENT_LABELS[status] || status.replaceAll("_", " ").toLowerCase();
 
 export const RETURN_REASONS = [
   { value: "DAMAGED", label: "Damaged or broken" },

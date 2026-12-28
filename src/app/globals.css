@@ -89,6 +89,15 @@
       padding-bottom: calc(64px + env(safe-area-inset-bottom));
     }
   }
+  /* Checkout on phones: no tab bar, so the page and its "Place order" bar have the whole screen (checkout/page.tsx). */
+  @media (width <= 900px) {
+    body:has([data-checkout]):not(:has([data-checkout-empty])) {
+      padding-bottom: env(safe-area-inset-bottom);
+      .phone-tabs {
+        display: none;
+      }
+    }
+  }
   h1,
   h2,
   h3 {
@@ -111,6 +120,22 @@
   ::selection {
     background: #ffd2b3;
     color: #0b2147;
+  }
+}
+
+/* Checkout and sign-in on phones: only the last line of the footer (site-footer.tsx). Not in a layer, so it wins over
+   the footer's own display classes. */
+.footer-slim-links {
+  display: none;
+}
+@media (width <= 760px) {
+  body:has([data-slim-footer]) {
+    .footer-main {
+      display: none;
+    }
+    .footer-slim-links {
+      display: flex;
+    }
   }
 }
 
@@ -145,6 +170,20 @@ html {
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.08;
+}
+
+/* A small link or icon button that is easy to tap: an invisible area of at least 44 x 44px around it.
+   The element itself must be positioned (relative or absolute). */
+@utility tap {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* Horizontal scrollers on mobile without a visible scrollbar. */

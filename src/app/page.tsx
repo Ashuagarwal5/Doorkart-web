@@ -158,7 +158,7 @@ export default async function Home() {
     PICKS: (
       <section className={section} aria-labelledby="picks-title">
         <h2 id="picks-title" className="display mb-4 text-[clamp(1.5rem,2.4vw,2rem)] font-extrabold text-navy">
-          Picked for you
+          Our picks
         </h2>
         <ProductTabs
           initial={{ bought, featured: featuredItems, new: newItems, offers }}
@@ -235,10 +235,9 @@ export default async function Home() {
             <li key={b.label}>
               <Link
                 href={b.category ? `/categories/${b.category}?maxPrice=${b.maxPrice}` : `/shop?maxPrice=${b.maxPrice}`}
-                className={`group flex h-full flex-col justify-between gap-6 rounded-[14px] p-5 ${TINT_CLASS[b.tint].bg}`}
+                className={`group flex h-full items-center rounded-[14px] p-5 ${TINT_CLASS[b.tint].bg}`}
               >
-                <span className="text-sm font-medium text-text-muted">{b.category ? "Gifts" : "All products"}</span>
-                <span className="flex items-end justify-between gap-2">
+                <span className="flex w-full items-center justify-between gap-2">
                   <span className="font-heading text-[clamp(1.25rem,2vw,1.625rem)] leading-tight font-extrabold text-navy">{b.label}</span>
                   <span className="grid size-9 flex-none place-items-center rounded-full bg-white text-navy transition-colors group-hover:bg-navy group-hover:text-white" aria-hidden="true">
                     <ArrowRight size={16} />

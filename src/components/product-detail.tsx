@@ -102,9 +102,10 @@ function Gallery({ product, media, tint }: { product: Product; media: ProductIma
   };
 
   return (
-    <div className={media.length > 1 ? "grid grid-cols-[72px_1fr] gap-3 max-[760px]:flex max-[760px]:flex-col max-[760px]:gap-0" : ""}>
+    <div className={media.length > 1 ? "grid grid-cols-[72px_1fr] gap-3 max-[760px]:block" : ""}>
+      {/* Phones swipe the photo instead, with a counter on it. */}
       {media.length > 1 && (
-        <div className="flex flex-col gap-2.5 max-[760px]:order-2 max-[760px]:mt-1 max-[760px]:flex-row max-[760px]:p-1.5 max-[760px]:overflow-x-auto max-[760px]:no-scrollbar" role="group" aria-label="Product images">
+        <div className="flex flex-col gap-2.5 max-[760px]:hidden" role="group" aria-label="Product images">
           {media.map((image, i) => (
             <button
               key={`${image.url}-${i}`}
@@ -123,7 +124,7 @@ function Gallery({ product, media, tint }: { product: Product; media: ProductIma
         <div
           ref={track}
           onScroll={onScroll}
-          className={`flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[14px] no-scrollbar min-[761px]:overflow-hidden ${tint}`}
+          className={`flex aspect-square max-[760px]:aspect-[6/5] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[14px] no-scrollbar min-[761px]:overflow-hidden ${tint}`}
         >
           {media.map((image, i) => (
             <div
@@ -263,7 +264,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
 
   return (
     <>
-      <div className="grid grid-cols-[1.05fr_1fr] items-start gap-12 max-[1050px]:gap-8 max-[900px]:grid-cols-1 max-[900px]:gap-6">
+      <div className="grid grid-cols-[1.05fr_1fr] items-start gap-12 max-[1050px]:gap-8 max-[900px]:grid-cols-1 max-[900px]:gap-4">
         {/* The photos stay in view while the longer details column scrolls. */}
         <div className="min-w-0 min-[901px]:sticky min-[901px]:top-36">
           <Gallery product={product} media={media} tint={tint} />
@@ -274,7 +275,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
             <p className="text-sm font-semibold text-blue">{product.brand}</p>
             <ShareButton title={product.name} path={`/products/${product.slug}`} />
           </div>
-          <h1 className="display mt-1 text-[clamp(1.5rem,2.6vw,2.125rem)] font-extrabold text-navy">{product.name}</h1>
+          <h1 className="display mt-1 text-[clamp(1.375rem,2.6vw,2.125rem)] font-extrabold text-navy">{product.name}</h1>
           <RatingLink rating={product.rating} />
 
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -459,7 +460,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
         </div>
       </div>
 
-      {/* Sticky add-to-bag bar on phones; shows once the main button has scrolled away. */}
+      {/* Sticky add-to-bag bar on phones; shows whenever the main button is not on the screen. */}
       {product.inStock && <StickyBar product={product} price={price} canAdd={canAdd} label={label} onAdd={submit} quantity={quantity} />}
     </>
   );
@@ -470,7 +471,8 @@ function StickyBar({ product, price, canAdd, label, onAdd, quantity }: { product
   useEffect(() => {
     const target = document.getElementById("pdp-add");
     if (!target) return;
-    const observer = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    // The bottom 140px are covered by this bar and the tab bar.
+    const observer = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting), { rootMargin: "0px 0px -140px 0px" });
     observer.observe(target);
     return () => observer.disconnect();
   }, []);

@@ -137,7 +137,7 @@ async function ProductContent({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <Breadcrumb
-        className="mb-5"
+        className="mb-5 max-[760px]:mb-3"
         items={[
           { label: "Home", href: "/" },
           { label: "Shop", href: "/shop" },

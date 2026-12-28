@@ -76,7 +76,7 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
   if (!view) return <div className="h-72 animate-pulse rounded-[14px] bg-surface-soft" aria-busy="true" />;
 
   const back = (
-    <Link href={`/account/orders/${orderNumber}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+    <Link href={`/account/orders/${orderNumber}`} className="tap relative inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
       <ArrowLeft size={15} /> Back to order {orderNumber}
     </Link>
   );
@@ -84,6 +84,7 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
     return (
       <div className="grid gap-4">
         {back}
+        <h1 className="display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold text-navy">Request a return</h1>
         <p className="rounded-[14px] bg-surface-soft p-5 text-[15px] text-text">
           {(view.eligibility.message || "A return can’t be requested for this order.").replace("in the app", "online").replace("from the app", "online")}
         </p>

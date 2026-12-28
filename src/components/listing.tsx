@@ -18,7 +18,7 @@ export function ListingSkeleton() {
           <div key={n} className="rounded-[14px] border border-border p-2">
             <div className="aspect-square animate-pulse rounded-[10px] bg-surface-soft" />
             <span className="mt-3 block h-3 w-4/5 animate-pulse rounded bg-surface-soft" />
-            <span className="mt-4 block h-10 animate-pulse rounded-full bg-surface-soft" />
+            <span className="mt-4 block h-11 animate-pulse rounded-full bg-surface-soft" />
           </div>
         ))}
       </div>

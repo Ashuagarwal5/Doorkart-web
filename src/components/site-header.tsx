@@ -690,8 +690,8 @@ export function SiteHeader({
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} categories={categories} shop={shop} />
 
       {/* Phone tab bar, like the DoorKart app: always within thumb reach. */}
-      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] min-[901px]:hidden" aria-label="Quick links">
-        <ul className="grid h-16 grid-cols-5 text-[11px] font-medium">
+      <nav className="phone-tabs fixed inset-x-0 bottom-0 z-50 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] min-[901px]:hidden" aria-label="Quick links">
+        <ul className="grid h-16 grid-cols-5 text-xs font-medium">
           {[
             { href: "/", label: "Home", icon: Home, active: pathname === "/" },
             { href: "/categories", label: "Categories", icon: LayoutGrid, active: pathname.startsWith("/categories") || pathname.startsWith("/shop") },

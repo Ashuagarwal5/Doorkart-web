@@ -20,7 +20,8 @@ async function Form() {
 
 export default function SignIn() {
   return (
-    <div className="container pt-8 pb-14">
+    // data-slim-footer: a one-line footer on phones (globals.css).
+    <div className="container pt-8 pb-14" data-slim-footer>
       <div className="grid grid-cols-[1fr_1.1fr] overflow-hidden rounded-[14px] border border-border max-[860px]:grid-cols-1">
         <aside className="flex flex-col justify-center gap-6 bg-blue px-12 py-14 text-white max-[860px]:px-6 max-[860px]:py-8">
           <h1 className="editorial text-[clamp(1.875rem,3.2vw,2.5rem)]">Sign in to DoorKart</h1>
