@@ -105,7 +105,7 @@ export function ProductCard({
           onClick={() => toggleSaved(product)}
           aria-pressed={saved}
           aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-          className="absolute top-1.5 right-1.5 grid size-9 place-items-center rounded-full bg-white/90 text-navy transition-colors hover:text-blue"
+          className="tap absolute top-1.5 right-1.5 grid size-9 place-items-center rounded-full bg-white/90 text-navy transition-colors hover:text-blue"
         >
           <Heart size={17} className={saved ? "fill-orange text-orange" : ""} aria-hidden="true" />
         </button>
@@ -131,7 +131,7 @@ export function ProductCard({
         )}
         <div className="mt-auto pt-3">
           {product.inStock && quantity > 0 ? (
-            <div role="group" aria-label={`${product.name} in your bag`} className="flex h-10 items-center justify-between overflow-hidden rounded-full bg-blue-tint text-navy">
+            <div role="group" aria-label={`${product.name} in your bag`} className="flex h-11 items-center justify-between overflow-hidden rounded-full bg-blue-tint text-navy">
               <button
                 type="button"
                 className="grid h-full w-11 place-items-center hover:bg-blue hover:text-white"
@@ -163,7 +163,7 @@ export function ProductCard({
             <button
               type="button"
               suppressHydrationWarning
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-blue text-[13px] font-semibold text-white transition-colors duration-200 enabled:hover:bg-blue-hover enabled:active:scale-[0.98] disabled:bg-blue-tint disabled:text-blue disabled:opacity-100"
+              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-blue text-[13px] font-semibold text-white transition-colors duration-200 enabled:hover:bg-blue-hover enabled:active:scale-[0.98] disabled:bg-blue-tint disabled:text-blue disabled:opacity-100"
               disabled={ready && !canAdd}
               autoFocus={touched}
               aria-label={`Add ${product.name} to bag`}

@@ -88,7 +88,7 @@ export function CartPage({ demo = false }: { demo?: boolean }) {
             </Link>
           )}
           <p className="mt-3 text-center text-xs text-text-muted">Cash on Delivery only. Final prices and charges are confirmed when you place the order.</p>
-          <Link href="/shop" className="mt-4 block text-center text-sm font-semibold text-blue hover:underline">
+          <Link href="/shop" className="mt-1 flex min-h-11 items-center justify-center text-sm font-semibold text-blue hover:underline">
             Keep shopping
           </Link>
         </aside>

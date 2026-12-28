@@ -213,7 +213,7 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
   if (!ready) return <div className="h-64 animate-pulse rounded-[14px] bg-surface-soft" aria-busy="true" />;
   if (!lines.length)
     return (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
+      <div data-checkout-empty className="flex min-h-[40vh] flex-col items-center justify-center gap-4 text-center">
         <h1 className="display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold text-navy">Your bag is empty.</h1>
         <Link href="/shop" className="inline-flex h-12 items-center gap-2 rounded-full bg-orange px-7 text-[15px] font-semibold text-navy hover:bg-orange-hover">
           Start shopping <ArrowRight size={17} />
@@ -288,8 +288,8 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
                             </span>
                           )}
                         </span>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(a); }} className="self-start text-sm font-semibold text-blue hover:underline" aria-label={`Edit address for ${a.fullName}`}>
-                          <Pencil size={14} />
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setEditing(a); }} className="-mt-3 -mr-3 grid size-11 flex-none place-items-center rounded-full text-blue hover:bg-white" aria-label={`Edit address for ${a.fullName}`}>
+                          <Pencil size={16} aria-hidden="true" />
                         </button>
                       </div>
                     </li>
@@ -297,12 +297,12 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
                 })}
               </ul>
               {!listAll && (
-                <button type="button" onClick={() => setChoosing(true)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+                <button type="button" onClick={() => setChoosing(true)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
                   <MapPin size={15} aria-hidden="true" /> Deliver to a different address
                 </button>
               )}
               {listAll && addresses.length < 10 && (
-                <button type="button" onClick={() => setAdding(true)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+                <button type="button" onClick={() => setAdding(true)} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
                   <Plus size={15} /> Add a new address
                 </button>
               )}
@@ -325,14 +325,14 @@ export function Checkout({ demo = false }: { demo?: boolean }) {
             <h2 id="step-items" className={stepTitle}>
               <span className={stepNo}>2</span> Items
             </h2>
-            <Link href="/cart" className="text-sm font-semibold text-blue hover:underline">
+            <Link href="/cart" className="tap relative text-sm font-semibold text-blue hover:underline">
               Edit bag
             </Link>
           </div>
           <p className="mt-1 text-xs text-text-muted" role="status">
             {checkStatus === "checking" ? "Checking current prices and stock…" : checkStatus === "error" ? "We couldn’t check current prices. " : "Prices and stock checked just now."}
             {checkStatus === "error" && (
-              <button type="button" onClick={() => check()} className="font-semibold text-blue hover:underline">
+              <button type="button" onClick={() => check()} className="tap relative font-semibold text-blue hover:underline">
                 Try again
               </button>
             )}
@@ -466,14 +466,14 @@ function PlaceOrderBar({ total, label, disabled, onPlace }: { total: number | nu
   useEffect(() => {
     const target = document.getElementById("place-order");
     if (!target) return;
-    observer.current = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top > 0), { rootMargin: "0px 0px -140px 0px" });
+    observer.current = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting && entry.boundingClientRect.top > 0), { rootMargin: "0px 0px -80px 0px" });
     observer.current.observe(target);
     return () => observer.current?.disconnect();
   }, []);
   return (
     <Presence show={show && total !== null}>
       {(visible) => (
-        <div className={`fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-40 flex items-center gap-4 border-t border-border bg-white px-4 py-3 transition-opacity duration-200 min-[901px]:hidden ${visible ? "opacity-100" : "opacity-0"}`}>
+        <div className={`fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-border bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] transition-opacity duration-200 min-[901px]:hidden ${visible ? "opacity-100" : "opacity-0"}`}>
           <p className="min-w-0 flex-1 text-xs text-text-muted">
             Pay on delivery
             <strong className="block font-heading text-lg leading-tight text-navy">{money(total ?? 0)}</strong>

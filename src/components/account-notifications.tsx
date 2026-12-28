@@ -3,12 +3,14 @@
 // Opening one marks it as read and goes to the page it is about; the backend names a screen, never a URL.
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, BellOff, ChevronRight } from "lucide-react";
 import { api } from "./session";
 import { setUnread } from "./inbox-store";
 import { loadUnoptimized } from "@/lib/format";
 import { notificationHref } from "@/lib/notification-link";
+import { button } from "@/lib/ui";
 import type { InboxItem, InboxPage } from "@/lib/account-types";
 
 const timeFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -100,6 +102,9 @@ export function AccountNotifications() {
         <BellOff size={40} className="text-blue/60" aria-hidden="true" />
         <h2 className="font-heading text-xl font-bold text-navy">No notifications yet</h2>
         <p className="max-w-md text-sm text-text-muted">Updates about your orders and reviews appear here, the same as in the DoorKart app.</p>
+        <Link href="/account/orders" className={button}>
+          See your orders
+        </Link>
       </div>
     );
 
@@ -112,7 +117,7 @@ export function AccountNotifications() {
           {unread > 0 ? `${unread} unread` : "All caught up"}
         </p>
         {unread > 0 && (
-          <button type="button" onClick={markAll} disabled={marking} className="text-sm font-semibold text-blue hover:underline disabled:opacity-60">
+          <button type="button" onClick={markAll} disabled={marking} className="tap relative text-sm font-semibold text-blue hover:underline disabled:opacity-60">
             {marking ? "Marking…" : "Mark all as read"}
           </button>
         )}

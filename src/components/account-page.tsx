@@ -129,7 +129,7 @@ function Profile({ account }: { account: AccountProfile }) {
           {account.mobile && <p className="text-sm text-text-muted">{account.mobile}</p>}
         </div>
         {!edit && (
-          <button type="button" onClick={() => setEdit(true)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+          <button type="button" onClick={() => setEdit(true)} className="tap relative inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
             <Pencil size={14} aria-hidden="true" /> Edit
           </button>
         )}
@@ -217,7 +217,7 @@ function Addresses() {
           Delivery addresses
         </h2>
         {!editing && list.length < 10 && (
-          <button type="button" onClick={() => setEditing("new")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+          <button type="button" onClick={() => setEditing("new")} className="tap relative inline-flex items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
             <Plus size={15} aria-hidden="true" /> Add address
           </button>
         )}
@@ -246,19 +246,19 @@ function Addresses() {
                 {!areasLoading && !areasError && !areasForPin(areas, a.pincode).length && <span className="rounded-full bg-orange-tint px-2 py-0.5 text-xs font-medium text-orange-text">No online delivery yet</span>}
               </div>
               <AddressText address={a} />
-              <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
-                <button type="button" onClick={() => setEditing(a)} className="inline-flex items-center gap-1 text-blue hover:underline">
+              <div className="mt-1 -mb-2 flex flex-wrap gap-x-5 text-sm font-semibold">
+                <button type="button" onClick={() => setEditing(a)} className="inline-flex min-h-11 items-center gap-1 text-blue hover:underline">
                   <Pencil size={13} aria-hidden="true" /> Edit
                 </button>
                 {!a.isDefault && (
-                  <button type="button" onClick={() => act(() => api(`/api/account/addresses/${a.id}/default`, "POST", {}))} className="inline-flex items-center gap-1 text-blue hover:underline">
+                  <button type="button" onClick={() => act(() => api(`/api/account/addresses/${a.id}/default`, "POST", {}))} className="inline-flex min-h-11 items-center gap-1 text-blue hover:underline">
                     <Star size={13} aria-hidden="true" /> Make default
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => window.confirm("Delete this address?") && act(() => api(`/api/account/addresses/${a.id}`, "DELETE"))}
-                  className="inline-flex items-center gap-1 text-[#8f2f21] hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1 text-[#8f2f21] hover:underline"
                 >
                   <Trash2 size={13} aria-hidden="true" /> Delete
                 </button>
@@ -336,7 +336,7 @@ function RecentOrders() {
           Recent orders
         </h2>
         {orders.length > 0 && (
-          <Link href="/account/orders" className="text-sm font-semibold text-blue hover:underline">
+          <Link href="/account/orders" className="tap relative text-sm font-semibold text-blue hover:underline">
             All orders
           </Link>
         )}

@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import { Orders } from "@/components/orders";
+import { GuestOrders } from "@/components/guest-orders";
 import { OrdersIntro } from "@/components/orders-intro";
 
 export const metadata: Metadata = { title: "Track your order", robots: { index: false, follow: false } };
 
-// Signed-in customers see their orders in the account. The tracker below is kept for orders placed as a guest
-// before sign-in was required (it uses the tracking token saved on this device at the time).
+// Signed-in customers see their orders in the account. The form is kept for orders placed as a guest, before sign-in
+// was required.
 export default function OrdersPage() {
   return (
     <div className="container pt-6 pb-14">
+      <h1 className="display mb-6 text-[clamp(1.875rem,3.4vw,2.5rem)] font-extrabold text-navy">Track your order</h1>
       <OrdersIntro />
-      <h2 className="font-heading text-xl font-bold text-navy">Track a guest order</h2>
-      <p className="mt-1 mb-4 text-sm text-text-muted">For orders placed on this website without an account, before sign-in was required.</p>
-      <Orders />
+      <GuestOrders />
     </div>
   );
 }

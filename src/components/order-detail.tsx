@@ -2,14 +2,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Check, CircleX, MessageCircle, PenLine, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, PenLine, RotateCcw, Undo2 } from "lucide-react";
 import { api } from "./session";
 import { useShopInfo } from "./shop-info";
 import { BuyAgain } from "./buy-again";
+import { OrderProgress } from "./order-progress";
 import { loadUnoptimized, money } from "@/lib/format";
 import { whatsappLink } from "@/lib/shop";
 import {
-  ORDER_STEPS,
   canCancel,
   formatDate,
   formatDateTime,
@@ -20,7 +20,6 @@ import {
   paymentLabel,
   reasonLabel,
   returnLabel,
-  stepIndex,
 } from "@/lib/order-status";
 import type { PublicOrder, ReturnCase, ReturnsView } from "@/lib/account-types";
 
@@ -63,20 +62,15 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
     );
   if (!order) return <div className="h-80 animate-pulse rounded-[14px] bg-surface-soft" aria-busy="true" aria-label="Loading order" />;
 
-  const step = stepIndex(order.orderStatus);
-  const history = order.statusHistory || [];
-  const when = (status: string) => history.find((h) => h.status === status)?.createdAt;
-  const stopped = order.orderStatus === "CANCELLED" || order.orderStatus === "DELIVERY_FAILED";
-
   return (
     <div className="grid gap-5">
-      <Link href="/account/orders" className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
+      <Link href="/account/orders" className="tap relative inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
         <ArrowLeft size={15} /> All orders
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold text-navy">Order {order.orderNumber}</h1>
-          <p className="mt-1 text-sm text-text-muted">Placed {formatDateTime(order.createdAt)} · {paymentLabel(order.paymentStatus)} · Cash on Delivery</p>
+          <p className="mt-1 text-sm text-text-muted">Placed {formatDateTime(order.createdAt)} · {paymentLabel(order.paymentStatus, order.orderStatus)} · Cash on Delivery</p>
         </div>
         <span className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${orderTone(order.orderStatus)}`}>{orderLabel(order.orderStatus)}</span>
       </header>
@@ -87,42 +81,11 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
         </p>
       )}
 
-      {/* Progress: only real status changes from the shop, with their times. No estimated delivery times. */}
       <section className={card} aria-labelledby="progress-title">
         <h2 id="progress-title" className="font-heading text-lg font-bold text-navy">
           Progress
         </h2>
-        {stopped ? (
-          <p className="mt-3 flex items-start gap-2 text-sm">
-            <CircleX size={18} className="mt-0.5 flex-none text-text-muted" aria-hidden="true" />
-            <span>
-              <strong className="text-navy">{orderLabel(order.orderStatus)}</strong>
-              {when(order.orderStatus) && <span className="text-text-muted"> · {formatDateTime(when(order.orderStatus))}</span>}
-              {history.at(-1)?.note && <span className="block text-text-muted">{history.at(-1)!.note}</span>}
-            </span>
-          </p>
-        ) : (
-          <ol className="mt-4 grid grid-cols-5 gap-2 max-[640px]:grid-cols-1 max-[640px]:gap-0">
-            {ORDER_STEPS.map((s, i) => {
-              const done = i <= step;
-              return (
-                <li key={s} className="relative flex gap-3 max-[640px]:pb-4 min-[641px]:flex-col min-[641px]:gap-2">
-                  <span className="flex items-center gap-2 min-[641px]:w-full">
-                    <span className={`grid size-7 flex-none place-items-center rounded-full text-xs font-bold ${done ? "bg-blue text-white" : "border-2 border-border bg-white text-text-muted"}`} aria-hidden="true">
-                      {done ? <Check size={14} /> : i + 1}
-                    </span>
-                    {i < ORDER_STEPS.length - 1 && <span className={`h-0.5 flex-1 rounded max-[640px]:hidden ${i < step ? "bg-blue" : "bg-border"}`} aria-hidden="true" />}
-                  </span>
-                  <span className="text-sm">
-                    <span className={`block font-semibold ${done ? "text-navy" : "text-text-muted"}`}>{orderLabel(s)}</span>
-                    {when(s) && <span className="text-xs text-text-muted">{formatDateTime(when(s))}</span>}
-                    <span className="sr-only">{done ? "done" : "not yet"}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+        <OrderProgress order={order} />
         {canCancel(order.orderStatus, order.paymentStatus) && (
           <CancelOrder
             orderNumber={order.orderNumber}

@@ -21,9 +21,6 @@ export const pillLight = `${buttonBase} border-white/40 bg-white/10 text-white n
 export const pillNavy = buttonNavy;
 
 // ---- Typography ----
-export const eyebrow = "inline-flex items-center gap-2 text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-orange-ink before:h-px before:w-5 before:bg-orange";
-export const serif = "not-italic text-blue";
-export const pageHeading = "pt-3 pb-6";
 export const pageTitle = "display mt-3 text-[clamp(1.875rem,3.4vw,2.75rem)] text-navy";
 export const pageLead = "max-w-xl text-[15px] leading-[1.7] text-sub";
 export const h2 = "display mt-2 text-[clamp(1.625rem,2.6vw,2.125rem)] text-navy";
@@ -37,19 +34,14 @@ export const twoColumn = "grid grid-cols-[1.6fr_1fr] items-start gap-10 max-[105
 // ---- Messages ----
 const noticeBase = "mb-6 rounded-xl border px-4 py-3 text-sm leading-[1.6]";
 export const notice = `${noticeBase} border-orange/30 bg-orange-soft text-ink`;
-export const errorNotice = `${noticeBase} border-[#efc6bb] bg-[#fff3ef] text-[#8f2f21]`;
 
-export const emptyState = "flex flex-col items-center gap-4 px-5 py-10 text-center [&>svg]:text-blue/60";
-export const bigEmpty = `${emptyState} min-h-[45vh] justify-center`;
-export const emptyTitle = "display text-2xl text-navy";
-export const bigEmptyTitle = "display text-[clamp(1.75rem,3vw,2.5rem)] text-navy";
-export const emptyText = "max-w-md text-[15px] leading-[1.8] text-sub";
-export const pageLoading = "min-h-[160px] px-5 py-10 text-center text-[15px] text-muted";
+export const emptyState = "flex flex-col items-center gap-3 rounded-[14px] bg-surface-soft px-5 py-12 text-center [&>svg]:text-blue/60";
+export const emptyTitle = "font-heading text-xl font-bold text-navy";
+export const emptyText = "max-w-md text-sm text-text-muted";
 
 // ---- Product bits ----
 export const price = "flex flex-wrap items-baseline gap-2 text-base font-semibold";
 export const category = "text-xs font-semibold tracking-[0.14em] text-muted uppercase";
-export const tagBase = "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold";
 export const imageBox = "relative overflow-hidden bg-soft";
 export const shimmer = "bg-[linear-gradient(100deg,#eef1f6_30%,#f7f9fc_50%,#eef1f6_70%)] bg-[length:200%_100%] animate-shimmer";
 
@@ -59,10 +51,6 @@ export const qtySmall = "inline-flex h-10 flex-none items-center overflow-hidden
 // ---- Order summary box ----
 export const summaryBox = "sticky top-32 rounded-[14px] border border-border bg-white p-5 max-[860px]:static";
 export const summaryTitle = "display mb-3 text-xl text-navy";
-const summaryBase = "flex items-start justify-between gap-4 text-sm leading-[1.7] [&>strong]:flex-none";
-export const summaryRow = `${summaryBase} py-1.5 [&>span:first-child]:text-sub`;
-export const summaryTotal = `${summaryBase} mt-2 border-t border-line pt-3 text-base font-semibold [&>span:first-child]:text-ink`;
-export const summaryNote = "mb-5 text-[13px] leading-[1.8] text-muted";
 
 // ---- Forms ----
 export const formLabel = "text-sm font-semibold text-navy [&>span]:font-normal [&>span]:text-muted";

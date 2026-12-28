@@ -31,7 +31,7 @@ export function CartLineRow({ line, change = null, onNavigate, compact = false }
           <Link href={href} onClick={onNavigate} className="line-clamp-2 flex-1 text-sm leading-snug font-semibold text-navy hover:text-blue">
             {product.name}
           </Link>
-          <button type="button" onClick={() => remove(key)} className="-mt-1 -mr-1 grid size-9 flex-none place-items-center rounded-full text-text-muted hover:bg-surface-soft hover:text-navy" aria-label={`Remove ${product.name}`}>
+          <button type="button" onClick={() => remove(key)} className="-mt-2.5 -mr-2.5 grid size-11 flex-none place-items-center rounded-full text-text-muted hover:bg-surface-soft hover:text-navy" aria-label={`Remove ${product.name}`}>
             <Trash2 size={16} />
           </button>
         </div>
@@ -46,15 +46,15 @@ export function CartLineRow({ line, change = null, onNavigate, compact = false }
           </p>
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <div className="inline-flex h-9 items-center overflow-hidden rounded-full border border-border">
-            <button type="button" className="grid h-full w-9 place-items-center text-navy enabled:hover:bg-surface-soft" aria-label={`Decrease ${product.name} quantity`} disabled={quantity <= min} onClick={() => update(key, quantity - 1)}>
-              <Minus size={14} />
+          <div className="inline-flex h-11 items-center overflow-hidden rounded-full border border-border">
+            <button type="button" className="grid h-full w-11 place-items-center text-navy enabled:hover:bg-surface-soft" aria-label={`Decrease ${product.name} quantity`} disabled={quantity <= min} onClick={() => update(key, quantity - 1)}>
+              <Minus size={15} />
             </button>
             <span className="min-w-7 text-center text-sm font-semibold" aria-live="polite">
               {quantity}
             </span>
-            <button type="button" className="grid h-full w-9 place-items-center text-navy enabled:hover:bg-surface-soft" aria-label={`Increase ${product.name} quantity`} disabled={quantity >= max} onClick={() => update(key, quantity + 1)}>
-              <Plus size={14} />
+            <button type="button" className="grid h-full w-11 place-items-center text-navy enabled:hover:bg-surface-soft" aria-label={`Increase ${product.name} quantity`} disabled={quantity >= max} onClick={() => update(key, quantity + 1)}>
+              <Plus size={15} />
             </button>
           </div>
           <strong className="text-sm text-navy">{money(lineTotal(line))}</strong>

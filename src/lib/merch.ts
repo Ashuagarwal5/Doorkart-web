@@ -50,7 +50,7 @@ export const BUDGETS = [
   { label: "Under ₹99", maxPrice: 99, tint: "peach" as Tint },
   { label: "Under ₹199", maxPrice: 199, tint: "sky" as Tint },
   { label: "Under ₹299", maxPrice: 299, tint: "mint" as Tint },
-  { label: "Under ₹999", maxPrice: 999, category: "gift-items", tint: "pink" as Tint },
+  { label: "Gifts under ₹999", maxPrice: 999, category: "gift-items", tint: "pink" as Tint },
 ];
 
 // "Best offers": the biggest real savings (MRP vs selling price, both from the API), in-stock items only.
