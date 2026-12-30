@@ -1,12 +1,15 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, MessageCircle, PenLine, RotateCcw, Undo2 } from "lucide-react";
 import { api } from "./session";
 import { useShopInfo } from "./shop-info";
 import { BuyAgain } from "./buy-again";
+import { DeliveryCodeCard } from "./delivery-code-card";
+import { OpenBoxLabel, OpenBoxReminder } from "./open-box";
 import { OrderProgress } from "./order-progress";
+import { isUnderway } from "@/lib/delivery-code";
 import { loadUnoptimized, money } from "@/lib/format";
 import { whatsappLink } from "@/lib/shop";
 import {
@@ -32,16 +35,21 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Only the newest request may change the page: a slow older one must not bring back an earlier state.
+  const newest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++newest.current;
     try {
       const [o, r] = await Promise.all([
         api<PublicOrder>(`/api/account/orders/${orderNumber}`),
         api<ReturnsView>(`/api/account/orders/${orderNumber}/returns`).catch(() => null),
       ]);
+      if (mine !== newest.current) return;
       setOrder(o);
       setReturns(r);
       setError("");
     } catch (e) {
+      if (mine !== newest.current) return;
       setError(e instanceof Error ? e.message : "We couldn’t load this order.");
     }
   }, [orderNumber]);
@@ -50,6 +58,17 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
     const timer = window.setTimeout(load, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+
+  // The shop moves the order on while the customer is elsewhere: look again when they come back to this tab.
+  const underway = !!order && isUnderway(order.orderStatus);
+  useEffect(() => {
+    if (!underway) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [underway, load]);
 
   if (error && !order)
     return (
@@ -80,6 +99,9 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
           {notice}
         </p>
       )}
+
+      {order.usesDeliveryCode && <DeliveryCodeCard key={order.orderNumber} orderNumber={order.orderNumber} onOver={load} />}
+      <OpenBoxReminder order={order} />
 
       <section className={card} aria-labelledby="progress-title">
         <h2 id="progress-title" className="font-heading text-lg font-bold text-navy">
@@ -121,6 +143,7 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
                       Returnable within {i.returnWindowDays} {i.returnWindowDays === 1 ? "day" : "days"} of delivery
                     </span>
                   ) : null}
+                  {i.openBox && <OpenBoxLabel />}
                   {order.orderStatus === "DELIVERED" && (
                     <a href={`/products/${i.productId}/review`} className="mt-1 flex w-fit items-center gap-1 text-xs font-semibold text-blue hover:underline">
                       <PenLine size={12} aria-hidden="true" /> Review this product

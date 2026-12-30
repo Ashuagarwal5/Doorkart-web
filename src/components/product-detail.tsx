@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, Plus, RotateCcw, ShoppingBag, Store, Truck, Wallet, X, Zap } from "lucide-react";
+import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, PackageOpen, Plus, RotateCcw, ShoppingBag, Store, Truck, Wallet, X, Zap } from "lucide-react";
 import { StoreImage } from "./product-card";
 import { Presence } from "./transition";
 import { NotifyPanel } from "./notify-me";
@@ -437,6 +437,11 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
                 <li className="flex items-start gap-3">
                   <RotateCcw size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
                   {returnDays ? `Return requests accepted within ${returnDays} ${returnDays === 1 ? "day" : "days"} of delivery.` : "This item can’t be returned."}
+                </li>
+              )}
+              {product.policy?.openBox && (
+                <li className="flex items-start gap-3">
+                  <PackageOpen size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" /> Open-box delivery: look at it at the door before you accept it.
                 </li>
               )}
               <li className="flex items-start gap-3">

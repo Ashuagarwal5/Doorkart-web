@@ -45,6 +45,7 @@ export function OrderRow({ order }: { order: PublicOrder }) {
             {count} {count === 1 ? "item" : "items"} · {formatDate(order.createdAt)}
           </span>
           <span className="block text-sm text-text-muted">{paymentLabel(order.paymentStatus, order.orderStatus)}</span>
+          {order.usesDeliveryCode && <span className="block text-sm font-semibold text-blue">Open to see your delivery code</span>}
         </span>
         <span className="flex flex-none items-center gap-1">
           <strong className="font-heading text-navy">{money(order.grandTotalPaise)}</strong>
