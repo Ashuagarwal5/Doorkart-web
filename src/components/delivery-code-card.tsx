@@ -104,7 +104,7 @@ export function DeliveryCodeCard({ orderNumber, onOver }: { orderNumber: string;
         )}
         {view === "verified" && (
           <p className="mt-2 flex items-start gap-2 text-navy">
-            <CircleCheck size={20} className="mt-0.5 flex-none text-icon-mint" aria-hidden="true" /> Delivery confirmed. You do not need a code any more.
+            <CircleCheck size={20} className="mt-0.5 flex-none text-icon-mint" aria-hidden="true" /> Code confirmed. You do not need it any more.
           </p>
         )}
       </div>
