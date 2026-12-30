@@ -2,8 +2,10 @@
 // Tracking for orders placed on this website without an account (before sign-in was required). The backend shows one
 // only with the order number and the tracking code given at the time; the code goes in a request header, never the URL.
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, ChevronRight, MessageCircle, Package } from "lucide-react";
 import { useShopInfo } from "./shop-info";
+import { OpenBoxLabel, OpenBoxReminder } from "./open-box";
 import { OrderProgress } from "./order-progress";
 import { readTracked } from "@/lib/order-storage";
 import { ClientError, storeRequest } from "@/lib/client-api";
@@ -159,12 +161,26 @@ function GuestOrder({ order }: { order: PublicOrder }) {
         </div>
         <span className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${orderTone(order.orderStatus)}`}>{orderLabel(order.orderStatus)}</span>
       </div>
+      {/* The code itself is only for the signed-in account: anyone with the tracking code could open this page. */}
+      {order.usesDeliveryCode && (
+        <p className="mt-4 rounded-[12px] bg-blue-tint p-4 text-sm text-navy">
+          <strong className="block">Your delivery code</strong>
+          Sign in to the account used for this order to see its code. The code is also emailed to you.{" "}
+          <Link href={`/signin?next=${encodeURIComponent(`/account/orders/${order.orderNumber}`)}`} className="font-semibold text-blue underline">
+            Sign in
+          </Link>
+        </p>
+      )}
+      <div className="mt-4 empty:hidden">
+        <OpenBoxReminder order={order} />
+      </div>
       <OrderProgress order={order} />
       <ul className="mt-4 divide-y divide-border border-t border-border">
         {order.items.map((i, n) => (
           <li key={i.id || `${i.productId}-${n}`} className="flex justify-between gap-4 py-3 text-sm">
             <span className="min-w-0 text-navy">
               {i.productName} × {i.quantity}
+              {i.openBox && <OpenBoxLabel />}
             </span>
             <strong className="flex-none text-navy">{money(i.lineTotalPaise)}</strong>
           </li>

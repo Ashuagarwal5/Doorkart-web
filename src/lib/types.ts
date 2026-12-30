@@ -58,6 +58,8 @@ export interface Product {
     delivery: { mode: "DEFAULT" | "FREE" | "CUSTOM"; chargePaise: number | null };
     returnable: boolean;
     returnDays: number | null;
+    /** May be looked at at the door before accepting it. Missing on an older backend. */
+    openBox?: boolean;
   };
   category: CategoryRef;
   images: ProductImage[];

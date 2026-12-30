@@ -59,6 +59,8 @@ export interface OrderItem {
   /** The return terms the line was bought with (null on older orders). */
   isReturnable?: boolean | null;
   returnWindowDays?: number | null;
+  /** May be looked at at the door before accepting it. Missing on an older backend. */
+  openBox?: boolean;
 }
 
 export interface PublicOrder {
@@ -85,6 +87,15 @@ export interface PublicOrder {
   couponCode?: string | null;
   grandTotalPaise: number;
   createdAt: string;
+  /** True only while the order is out for delivery, needs a code at the door and belongs to an account. */
+  usesDeliveryCode?: boolean;
+}
+
+/** GET /account/orders/:orderNumber/delivery-code. `code` and `expiresAt` only when READY. */
+export interface DeliveryCodeAnswer {
+  state: "NOT_NEEDED" | "WAITING" | "READY" | "VERIFIED";
+  code: string | null;
+  expiresAt: string | null;
 }
 
 /** POST /checkout/quote: the server's exact prices and delivery charge for a bag and area. */
