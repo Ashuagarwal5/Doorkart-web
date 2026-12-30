@@ -75,7 +75,7 @@ test("the code appears by itself, survives a lost signal, and goes once the orde
 
   shop.code = verified;
   await card(page).getByRole("button", { name: "Try again" }).click();
-  await expect(card(page)).toContainText("Delivery confirmed. You do not need a code any more.");
+  await expect(card(page)).toContainText("Code confirmed. You do not need it any more.");
   await expect(page.getByText("482 913")).toHaveCount(0);
 
   shop.code = notNeeded;
