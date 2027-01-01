@@ -1,28 +1,15 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { BackToOrder, ItemLine, ReasonFields, detailsOk } from "./request-form";
 import { api } from "./session";
-import { loadUnoptimized, money } from "@/lib/format";
-import { RETURN_REASONS, formatDay } from "@/lib/order-status";
+import { money } from "@/lib/format";
+import { RETURN_REASONS, formatDay, onlineWords } from "@/lib/order-status";
+import { forgetRequestId, requestIdFor } from "@/lib/request-id";
 import type { ReturnCase, ReturnQuote, ReturnReason, ReturnsView } from "@/lib/account-types";
 
 const KEY = "doorkart.web.return-request.v1";
-
-// One retry key per attempted request: sending the same request again returns the same return case.
-function requestIdFor(fingerprint: string) {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-    if (saved?.fingerprint === fingerprint && typeof saved.id === "string") return saved.id as string;
-  } catch {}
-  const id = crypto.randomUUID();
-  try {
-    sessionStorage.setItem(KEY, JSON.stringify({ id, fingerprint }));
-  } catch {}
-  return id;
-}
 
 /** Ask for a return: choose items and quantities, a reason, see the refund the shop's rules give, send. */
 export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
@@ -75,18 +62,13 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
     );
   if (!view) return <div className="h-72 animate-pulse rounded-[14px] bg-surface-soft" aria-busy="true" />;
 
-  const back = (
-    <Link href={`/account/orders/${orderNumber}`} className="tap relative inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
-      <ArrowLeft size={15} /> Back to order {orderNumber}
-    </Link>
-  );
   if (!view.eligibility.canRequest)
     return (
       <div className="grid gap-4">
-        {back}
+        <BackToOrder orderNumber={orderNumber} />
         <h1 className="display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold text-navy">Request a return</h1>
         <p className="rounded-[14px] bg-surface-soft p-5 text-[15px] text-text">
-          {(view.eligibility.message || "A return can’t be requested for this order.").replace("in the app", "online").replace("from the app", "online")}
+          {onlineWords(view.eligibility.message || "A return can’t be requested for this order.")}
         </p>
       </div>
     );
@@ -94,8 +76,7 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
   const returnable = view.eligibility.items.filter((i) => i.returnableQuantity > 0);
   const notReturnable = view.eligibility.items.filter((i) => i.returnableQuantity === 0);
   const q = quote.key === itemsKey ? quote : null;
-  const detailsOk = reason !== "OTHER" ? details.trim().length === 0 || details.trim().length >= 5 : details.trim().length >= 5;
-  const canSend = items.length > 0 && !!reason && detailsOk && !!q?.data && q.data.refundPaise > 0 && !busy;
+  const canSend = items.length > 0 && !!reason && detailsOk(reason, details) && !!q?.data && q.data.refundPaise > 0 && !busy;
 
   async function send() {
     if (!canSend) return;
@@ -103,10 +84,8 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
     setError("");
     const body = { items, reason, ...(details.trim() ? { details: details.trim() } : {}) };
     try {
-      await api<ReturnCase>(`/api/account/orders/${orderNumber}/returns`, "POST", { ...body, clientRequestId: requestIdFor(JSON.stringify(body)) });
-      try {
-        sessionStorage.removeItem(KEY);
-      } catch {}
+      await api<ReturnCase>(`/api/account/orders/${orderNumber}/returns`, "POST", { ...body, clientRequestId: requestIdFor(KEY, JSON.stringify(body)) });
+      forgetRequestId(KEY);
       router.replace(`/account/orders/${orderNumber}`);
       router.refresh();
     } catch (e) {
@@ -117,7 +96,7 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
 
   return (
     <div className="grid gap-5">
-      {back}
+      <BackToOrder orderNumber={orderNumber} />
       <h1 className="display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold text-navy">Request a return</h1>
 
       <section className="rounded-[14px] border border-border p-5" aria-labelledby="pick-title">
@@ -125,37 +104,24 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
           1. What do you want to return?
         </h2>
         <ul className="mt-3 divide-y divide-border">
-          {returnable.map((i) => {
-            const n = picked[i.orderItemId] || 0;
-            const set = (v: number) => setPicked((p) => ({ ...p, [i.orderItemId]: Math.max(0, Math.min(i.returnableQuantity, v)) }));
-            return (
-              <li key={i.orderItemId} className="flex items-center gap-3 py-3">
-                <input type="checkbox" checked={n > 0} onChange={(e) => set(e.target.checked ? 1 : 0)} aria-label={`Return ${i.productName}`} className="size-5 flex-none" />
-                <span className="relative size-14 flex-none overflow-hidden rounded-[10px] bg-surface-soft">
-                  {i.productImage && <Image src={i.productImage} alt="" fill sizes="56px" className="object-contain p-1 mix-blend-multiply" unoptimized={loadUnoptimized(i.productImage)} />}
-                </span>
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="line-clamp-2 font-medium text-navy">{i.productName}</span>
-                  <span className="text-text-muted">
-                    {i.packLabel ? `${i.packLabel} · ` : ""}
-                    {money(i.unitPricePaise)} · up to {i.returnableQuantity}
-                    {i.lastDay ? ` · return by ${formatDay(i.lastDay)}` : ""}
-                  </span>
-                </span>
-                {n > 0 && i.returnableQuantity > 1 && (
-                  <span className="inline-flex h-9 items-center overflow-hidden rounded-full border border-border">
-                    <button type="button" className="grid h-full w-9 place-items-center text-navy" aria-label={`Fewer ${i.productName}`} disabled={n <= 1} onClick={() => set(n - 1)}>
-                      <Minus size={14} />
-                    </button>
-                    <span className="min-w-6 text-center text-sm font-semibold">{n}</span>
-                    <button type="button" className="grid h-full w-9 place-items-center text-navy" aria-label={`More ${i.productName}`} disabled={n >= i.returnableQuantity} onClick={() => set(n + 1)}>
-                      <Plus size={14} />
-                    </button>
-                  </span>
-                )}
-              </li>
-            );
-          })}
+          {returnable.map((i) => (
+            <ItemLine
+              key={i.orderItemId}
+              verb="Return"
+              name={i.productName}
+              image={i.productImage}
+              note={
+                <>
+                  {i.packLabel ? `${i.packLabel} · ` : ""}
+                  {money(i.unitPricePaise)} · up to {i.returnableQuantity}
+                  {i.lastDay ? ` · return by ${formatDay(i.lastDay)}` : ""}
+                </>
+              }
+              max={i.returnableQuantity}
+              quantity={picked[i.orderItemId] || 0}
+              onQuantity={(n) => setPicked((p) => ({ ...p, [i.orderItemId]: n }))}
+            />
+          ))}
         </ul>
         {notReturnable.length > 0 && (
           <p className="mt-3 text-xs text-text-muted">
@@ -168,33 +134,7 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
         <h2 id="reason-title" className="font-heading text-lg font-bold text-navy">
           2. Why?
         </h2>
-        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Reason">
-          {RETURN_REASONS.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              role="radio"
-              aria-checked={reason === r.value}
-              onClick={() => setReason(r.value)}
-              className={`h-10 rounded-full border px-4 text-sm font-medium ${reason === r.value ? "border-blue bg-blue text-white" : "border-border text-navy hover:border-navy"}`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-        <label className="mt-4 grid gap-1.5 text-sm font-semibold text-navy">
-          <span>
-            Tell the shop more {reason === "OTHER" ? "" : <span className="font-normal text-text-muted">(optional)</span>}
-          </span>
-          <textarea
-            value={details}
-            onChange={(e) => setDetails(e.target.value.slice(0, 500))}
-            rows={3}
-            className="rounded-[12px] border border-border px-3.5 py-2.5 text-[15px] font-normal text-text outline-none focus:border-blue"
-            placeholder="For example: the box was crushed and two pens were broken."
-          />
-          <span className="text-xs font-normal text-text-muted">{details.length}/500{!detailsOk && " · please write at least 5 characters"}</span>
-        </label>
+        <ReasonFields options={RETURN_REASONS} reason={reason} onReason={setReason} details={details} onDetails={setDetails} />
       </section>
 
       <section className="rounded-[14px] border border-border bg-surface-soft p-5 text-sm" aria-labelledby="refund-title" aria-live="polite">
@@ -237,6 +177,12 @@ export function ReturnRequest({ orderNumber }: { orderNumber: string }) {
       <button type="button" disabled={!canSend} onClick={send} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-blue text-[15px] font-semibold text-white enabled:hover:bg-blue-hover disabled:bg-surface-soft disabled:text-text-muted disabled:opacity-100 sm:w-auto sm:px-8">
         {busy ? "Sending…" : "Send return request"}
       </button>
+      <p className="text-sm text-text-muted">
+        How it works:{" "}
+        <Link href="/returns-and-replacements" className="font-semibold text-blue hover:underline">
+          Returns and replacements
+        </Link>
+      </p>
     </div>
   );
 }

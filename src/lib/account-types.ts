@@ -89,6 +89,8 @@ export interface PublicOrder {
   createdAt: string;
   /** True only while the order is out for delivery, needs a code at the door and belongs to an account. */
   usesDeliveryCode?: boolean;
+  /** For a Rs 0 replacement of a faulty item: the order it was bought with. Missing on an older backend. */
+  replacementFor?: string | null;
 }
 
 /** GET /account/orders/:orderNumber/delivery-code. `code` and `expiresAt` only when READY. */
@@ -194,6 +196,52 @@ export interface ReturnQuote {
   deliveryPaise: number;
   refundPaise: number;
   limitedByPaid: boolean;
+}
+
+// ---- Replacements of faulty items (GET/POST /account/orders/:orderNumber/replacements) ----
+
+export type FaultReason = "DAMAGED" | "DEFECTIVE" | "WRONG_ITEM" | "MISSING_PARTS" | "OTHER";
+
+export interface ReplaceableItem {
+  orderItemId: string;
+  productName: string;
+  packLabel: string | null;
+  productImage: string | null;
+  purchasedQuantity: number;
+  replaceableQuantity: number;
+  /** NOT_REPLACEABLE, NONE_LEFT, LIMIT_REACHED, WINDOW_CLOSED, or null when it can be chosen. */
+  blockedReason: string | null;
+  lastDay: string | null;
+  /** A good one received earlier for this order, which can itself be replaced. */
+  isReplacement: boolean;
+  refundBy: "RETURN" | "CALL_SHOP";
+}
+
+export interface ReplacementCase {
+  id: string;
+  reference: string;
+  /** Where it stands for the customer (see describeReplacement). */
+  stage: string;
+  requestedBy: "CUSTOMER" | "SHOP";
+  reason: string | null;
+  mode: "SWAP" | "PICKUP_FIRST" | null;
+  goodsStage: string;
+  pickupDate: string | null;
+  pickupSlot: string | null;
+  /** The Rs 0 order that brings the good one. */
+  order: { orderNumber: string; orderStatus: string } | null;
+  /** Only while it can still be accepted. */
+  refundOffer: { amountPaise: number; offeredAt: string } | null;
+  rejectionReason: string | null;
+  createdAt: string;
+  items: { orderItemId: string; productName: string; packLabel: string | null; quantity: number }[];
+  canWithdraw: boolean;
+}
+
+export interface ReplacementsView {
+  orderNumber: string;
+  eligibility: { canRequest: boolean; blockedReason: string | null; message: string | null; items: ReplaceableItem[] };
+  cases: ReplacementCase[];
 }
 
 /** What the website's API routes send back on failure. */

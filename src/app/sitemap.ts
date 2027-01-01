@@ -4,7 +4,7 @@ import { getAllProducts, getCatalog } from "@/lib/store-api";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   const [catalog, products] = await Promise.all([getCatalog(), getAllProducts()]);
-  const pages = ["/", "/shop", "/categories", "/about", "/faq", "/contact", "/privacy-policy", "/terms-and-conditions"];
+  const pages = ["/", "/shop", "/categories", "/about", "/faq", "/contact", "/returns-and-replacements", "/privacy-policy", "/terms-and-conditions"];
   const fallback = products.length ? products : catalog.products;
   return [
     ...pages.map((path) => ({ url: `${origin}${path}`, changeFrequency: "weekly" as const, priority: path === "/" ? 1 : 0.5 })),

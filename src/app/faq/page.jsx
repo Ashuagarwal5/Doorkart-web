@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mail, Phone, Plus } from "lucide-react";
 import { getCatalog } from "@/lib/store-api";
 import { playStoreUrl } from "@/lib/site-config";
@@ -24,7 +25,7 @@ export default async function Faq() {
     { q: "What payment options do you offer?", a: "We currently offer Cash on Delivery, so you pay when your order arrives." },
     { q: "How much is delivery?", a: "Delivery charges depend on your area and, for some items, on the product. Checkout shows the exact charge before you place the order." },
     { q: "How can I track my order?", a: "Open Your account, then Orders. Each order shows its progress as the shop updates it, and you can cancel it there until the shop confirms it." },
-    { q: "Can I return something?", a: "If something is wrong, open the order in Your account once it has been delivered and paid, and choose Request a return. The shop reviews every request and tells you about pickup and the refund." },
+    { q: "Can I return something?", a: "If something is wrong, open the order in Your account once it has been delivered and paid, and choose Request a return. The shop reviews every request and tells you about pickup and the refund. If an item is damaged, not working, wrong or has parts missing, you can also ask for a replacement or your money back.", link: { href: "/returns-and-replacements", label: "How returns and replacements work" } },
     ...(playUrl ? [{ q: "Is there a Doorkart app?", a: "Yes. Doorkart is available on Google Play for Android." }] : []),
     { q: "Who do I contact for help?", a: `Write to ${email} or call +91 ${phone}. We’re happy to help.` },
   ];
@@ -48,7 +49,15 @@ export default async function Faq() {
               {f.q}
               <Plus className="flex-none text-orange transition-transform duration-300 group-open:rotate-45" size={18} aria-hidden="true" />
             </summary>
-            <p className="max-w-2xl pb-4 text-sm leading-[1.7] text-sub group-open:animate-fq-open">{f.a}</p>
+            <p className="max-w-2xl pb-4 text-sm leading-[1.7] text-sub group-open:animate-fq-open">
+              {f.a}
+              {f.link && (
+                <>
+                  {" "}
+                  <Link className="font-semibold text-blue underline underline-offset-4" href={f.link.href}>{f.link.label}</Link>
+                </>
+              )}
+            </p>
           </details>
         ))}
       </div>

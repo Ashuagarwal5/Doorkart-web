@@ -16,8 +16,8 @@ export function OpenBoxReminder({ order }: { order: PublicOrder }) {
     <div className="flex items-start gap-3 rounded-[14px] bg-orange-tint p-4 text-sm text-navy">
       <PackageOpen size={20} className="mt-0.5 flex-none text-orange-text" aria-hidden="true" />
       <div>
-        <p className="font-semibold">Look at the items marked open-box at the door, before you accept them and pay.</p>
-        <p className="mt-1">If something is wrong, tell the delivery person and do not pay.</p>
+        <p className="font-semibold">Look at the items marked open-box at the door, before you accept them{order.replacementFor ? "" : " and pay"}.</p>
+        <p className="mt-1">If something is wrong, tell the delivery person{order.replacementFor ? "" : " and do not pay"}.</p>
       </div>
     </div>
   );

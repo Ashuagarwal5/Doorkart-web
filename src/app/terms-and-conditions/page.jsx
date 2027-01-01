@@ -34,9 +34,12 @@ export default function Terms() {
       <h2>5. Delivery and shopping policies</h2>
       <p>
         Delivery is available only to configured areas, subject to store
-        validation. The operator must complete its delivery, cancellation,
-        return, refund, warranty, and support policies before public launch.
-        This draft does not invent those rules.
+        validation.{" "}
+        <a href="/returns-and-replacements">Returns and replacements</a> explains
+        what happens when an item is faulty or you want to return it. The
+        operator must complete its delivery, cancellation, refund, warranty,
+        and support policies before public launch. This draft does not invent
+        those rules.
       </p>
       <h2>6. Responsible use and order access</h2>
       <p>
