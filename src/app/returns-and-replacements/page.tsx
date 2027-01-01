@@ -20,7 +20,7 @@ export default async function ReturnsAndReplacements() {
   const online = products.some((p) => p.policy?.replaceDays);
   const call = <a href={`tel:+91${phone}`}>call the shop on +91 {phone}</a>;
   return (
-    <Legal title="Returns and replacements">
+    <Legal title="Returns and replacements" draft={false}>
       <h2>1. Returning an item</h2>
       <p>
         The product page shows whether an item can be returned, and for how many days after delivery. Your order keeps
@@ -71,7 +71,14 @@ export default async function ReturnsAndReplacements() {
         non-returnable. Ask for it with a return where your order offers one, otherwise {call}.
       </p>
       <h2>6. Refunds</h2>
-      <p>The shop reviews every request and works out the refund. Your order page shows the amount the shop has approved.</p>
+      <p>
+        The shop reviews every request and works out the refund from what you paid for the items you give back, after any
+        coupon discount. The delivery charge is refunded when everything in the order comes back.
+      </p>
+      <p>
+        Refunds are paid in cash, when the item is picked up or after the shop has checked it. Your order page shows the
+        amount the shop has approved.
+      </p>
       <h2>7. Questions?</h2>
       <p>
         Please {call}, or{" "}
