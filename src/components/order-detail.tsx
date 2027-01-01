@@ -2,36 +2,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, MessageCircle, PenLine, RotateCcw, Undo2 } from "lucide-react";
-import { api } from "./session";
+import { ArrowLeft, MessageCircle, PenLine, RefreshCw } from "lucide-react";
+import { ApiError, api } from "./session";
 import { useShopInfo } from "./shop-info";
 import { BuyAgain } from "./buy-again";
 import { DeliveryCodeCard } from "./delivery-code-card";
 import { OpenBoxLabel, OpenBoxReminder } from "./open-box";
 import { OrderProgress } from "./order-progress";
+import { OrderReturns, type Aftercare } from "./order-returns";
 import { isUnderway } from "@/lib/delivery-code";
 import { loadUnoptimized, money } from "@/lib/format";
 import { whatsappLink } from "@/lib/shop";
-import {
-  canCancel,
-  formatDate,
-  formatDateTime,
-  formatDay,
-  goodsLabel,
-  orderLabel,
-  orderTone,
-  paymentLabel,
-  reasonLabel,
-  returnLabel,
-} from "@/lib/order-status";
-import type { PublicOrder, ReturnCase, ReturnsView } from "@/lib/account-types";
+import { canCancel, formatDateTime, isOpenReplacement, orderLabel, orderTone, paymentLabel } from "@/lib/order-status";
+import type { PublicOrder, ReplacementsView, ReturnsView } from "@/lib/account-types";
 
 const card = "rounded-[14px] border border-border bg-white p-5";
 
 export function OrderDetail({ orderNumber }: { orderNumber: string }) {
   const shop = useShopInfo();
   const [order, setOrder] = useState<PublicOrder | null>(null);
-  const [returns, setReturns] = useState<ReturnsView | null>(null);
+  const [aftercare, setAftercare] = useState<Aftercare | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -40,13 +30,15 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
   const load = useCallback(async () => {
     const mine = ++newest.current;
     try {
-      const [o, r] = await Promise.all([
+      const [o, returns, replacements] = await Promise.all([
         api<PublicOrder>(`/api/account/orders/${orderNumber}`),
-        api<ReturnsView>(`/api/account/orders/${orderNumber}/returns`).catch(() => null),
+        api<ReturnsView>(`/api/account/orders/${orderNumber}/returns`).catch(() => "failed" as const),
+        // A backend from before replacements does not know the address: there are none then.
+        api<ReplacementsView>(`/api/account/orders/${orderNumber}/replacements`).catch((e) => (e instanceof ApiError && e.code === "ROUTE_NOT_FOUND" ? null : ("failed" as const))),
       ]);
       if (mine !== newest.current) return;
       setOrder(o);
-      setReturns(r);
+      setAftercare({ returns, replacements });
       setError("");
     } catch (e) {
       if (mine !== newest.current) return;
@@ -60,15 +52,16 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
   }, [load]);
 
   // The shop moves the order on while the customer is elsewhere: look again when they come back to this tab.
-  const underway = !!order && isUnderway(order.orderStatus);
+  const replacements = aftercare?.replacements;
+  const watching = !!order && (isUnderway(order.orderStatus) || (!!replacements && replacements !== "failed" && replacements.cases.some(isOpenReplacement)));
   useEffect(() => {
-    if (!underway) return;
+    if (!watching) return;
     const onVisible = () => {
       if (document.visibilityState === "visible") void load();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [underway, load]);
+  }, [watching, load]);
 
   if (error && !order)
     return (
@@ -81,6 +74,8 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
     );
   if (!order) return <div className="h-80 animate-pulse rounded-[14px] bg-surface-soft" aria-busy="true" aria-label="Loading order" />;
 
+  // The Rs 0 order that brings a good item in place of a faulty one: nothing to pay, and its returns are asked for on the order first bought.
+  const { replacementFor } = order;
   return (
     <div className="grid gap-5">
       <Link href="/account/orders" className="tap relative inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-blue hover:underline">
@@ -89,7 +84,9 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold text-navy">Order {order.orderNumber}</h1>
-          <p className="mt-1 text-sm text-text-muted">Placed {formatDateTime(order.createdAt)} · {paymentLabel(order.paymentStatus, order.orderStatus)} · Cash on Delivery</p>
+          <p className="mt-1 text-sm text-text-muted">
+            {replacementFor ? `Replacement made on ${formatDateTime(order.createdAt)}` : `Placed ${formatDateTime(order.createdAt)} · ${paymentLabel(order.paymentStatus, order.orderStatus)} · Cash on Delivery`}
+          </p>
         </div>
         <span className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${orderTone(order.orderStatus)}`}>{orderLabel(order.orderStatus)}</span>
       </header>
@@ -101,6 +98,7 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
       )}
 
       {order.usesDeliveryCode && <DeliveryCodeCard key={order.orderNumber} orderNumber={order.orderNumber} onOver={load} />}
+      {replacementFor && <ReplacementNotice original={replacementFor} stopped={order.orderStatus === "CANCELLED"} />}
       <OpenBoxReminder order={order} />
 
       <section className={card} aria-labelledby="progress-title">
@@ -108,7 +106,7 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
           Progress
         </h2>
         <OrderProgress order={order} />
-        {canCancel(order.orderStatus, order.paymentStatus) && (
+        {!replacementFor && canCancel(order.orderStatus, order.paymentStatus) && (
           <CancelOrder
             orderNumber={order.orderNumber}
             onCancelled={(o) => {
@@ -135,48 +133,52 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
                   <span className="line-clamp-2 font-medium text-navy">{i.productName}</span>
                   <span className="text-text-muted">
                     {i.packLabel ? `${i.packLabel} · ` : ""}
-                    {i.quantity} × {money(i.unitPricePaise)}
+                    {replacementFor ? `Quantity ${i.quantity}` : `${i.quantity} × ${money(i.unitPricePaise)}`}
                   </span>
-                  {i.isReturnable === false && <span className="block text-xs text-text-muted">Not returnable</span>}
-                  {i.isReturnable && i.returnWindowDays ? (
+                  {!replacementFor && i.isReturnable === false && <span className="block text-xs text-text-muted">Not returnable</span>}
+                  {!replacementFor && i.isReturnable && i.returnWindowDays ? (
                     <span className="block text-xs text-text-muted">
                       Returnable within {i.returnWindowDays} {i.returnWindowDays === 1 ? "day" : "days"} of delivery
                     </span>
                   ) : null}
                   {i.openBox && <OpenBoxLabel />}
-                  {order.orderStatus === "DELIVERED" && (
+                  {!replacementFor && order.orderStatus === "DELIVERED" && (
                     <a href={`/products/${i.productId}/review`} className="mt-1 flex w-fit items-center gap-1 text-xs font-semibold text-blue hover:underline">
                       <PenLine size={12} aria-hidden="true" /> Review this product
                     </a>
                   )}
                 </span>
-                <strong className="text-sm text-navy">{money(i.lineTotalPaise)}</strong>
+                {!replacementFor && <strong className="text-sm text-navy">{money(i.lineTotalPaise)}</strong>}
               </li>
             ))}
           </ul>
-          <dl className="mt-2 grid gap-1.5 border-t border-border pt-3 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-text-muted">Subtotal</dt>
-              <dd>{money(order.subtotalPaise)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-text-muted">Delivery</dt>
-              <dd>{order.deliveryChargePaise === 0 ? "Free" : money(order.deliveryChargePaise)}</dd>
-            </div>
-            {order.discountPaise > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-text-muted">{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</dt>
-                <dd>−{money(order.discountPaise)}</dd>
+          {!replacementFor && (
+            <>
+              <dl className="mt-2 grid gap-1.5 border-t border-border pt-3 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-text-muted">Subtotal</dt>
+                  <dd>{money(order.subtotalPaise)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-text-muted">Delivery</dt>
+                  <dd>{order.deliveryChargePaise === 0 ? "Free" : money(order.deliveryChargePaise)}</dd>
+                </div>
+                {order.discountPaise > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-text-muted">{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</dt>
+                    <dd>−{money(order.discountPaise)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between text-base">
+                  <dt className="font-semibold text-navy">Total</dt>
+                  <dd className="font-heading font-extrabold text-navy">{money(order.grandTotalPaise)}</dd>
+                </div>
+              </dl>
+              <div className="mt-4">
+                <BuyAgain items={order.items} />
               </div>
-            )}
-            <div className="flex justify-between text-base">
-              <dt className="font-semibold text-navy">Total</dt>
-              <dd className="font-heading font-extrabold text-navy">{money(order.grandTotalPaise)}</dd>
-            </div>
-          </dl>
-          <div className="mt-4">
-            <BuyAgain items={order.items} />
-          </div>
+            </>
+          )}
         </section>
 
         <div className="grid gap-5">
@@ -195,8 +197,26 @@ export function OrderDetail({ orderNumber }: { orderNumber: string }) {
               <MessageCircle size={16} aria-hidden="true" /> Questions? WhatsApp the shop
             </a>
           </section>
-          {returns && <ReturnsSection view={returns} orderNumber={order.orderNumber} onChange={load} />}
+          {aftercare && !replacementFor && <OrderReturns data={aftercare} orderNumber={order.orderNumber} delivered={order.orderStatus === "DELIVERED"} onChange={load} />}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** What this Rs 0 order is, and the way to the order where the replacement is followed. */
+function ReplacementNotice({ original, stopped }: { original: string; stopped: boolean }) {
+  return (
+    <div className="flex items-start gap-3 rounded-[14px] bg-blue-tint p-4 text-sm text-navy">
+      <RefreshCw size={20} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
+      <div>
+        <p className="font-semibold">
+          This {stopped ? "was meant to replace" : "replaces"} a faulty item from order {original}. There is nothing to pay.
+        </p>
+        <p className="mt-1">{stopped ? "See that order for what happens now." : "See that order for how it is going, or if something is wrong with this one."}</p>
+        <Link href={`/account/orders/${original}`} className="tap relative mt-2 inline-flex font-semibold text-blue hover:underline">
+          Open the original order
+        </Link>
       </div>
     </div>
   );
@@ -245,94 +265,5 @@ function CancelOrder({ orderNumber, onCancelled }: { orderNumber: string; onCanc
         </button>
       </div>
     </div>
-  );
-}
-
-function ReturnsSection({ view, orderNumber, onChange }: { view: ReturnsView; orderNumber: string; onChange: () => void }) {
-  const { eligibility, cases } = view;
-  return (
-    <section className={`${card} text-sm`} aria-labelledby="returns-title">
-      <h2 id="returns-title" className="flex items-center gap-2 font-heading text-lg font-bold text-navy">
-        <RotateCcw size={18} className="text-blue" aria-hidden="true" /> Returns
-      </h2>
-      {eligibility.canRequest ? (
-        <>
-          <p className="mt-2 text-text-muted">
-            Something not right? You can ask for a return{eligibility.lastDay ? ` until ${formatDay(eligibility.lastDay)}` : ""}.
-          </p>
-          <Link href={`/account/orders/${orderNumber}/return`} className="mt-3 inline-flex h-10 items-center rounded-full bg-blue px-5 font-semibold text-white hover:bg-blue-hover">
-            Request a return
-          </Link>
-        </>
-      ) : (
-        eligibility.message && <p className="mt-2 text-text-muted">{eligibility.message.replace("in the app", "online").replace("from the app", "online")}</p>
-      )}
-      {cases.length > 0 && (
-        <ul className="mt-4 grid gap-3">
-          {cases.map((c) => (
-            <ReturnCaseCard key={c.id} item={c} orderNumber={orderNumber} onChange={onChange} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function ReturnCaseCard({ item: c, orderNumber, onChange }: { item: ReturnCase; orderNumber: string; onChange: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const amount = c.refundPaidPaise ?? c.approvedAmountPaise ?? c.requestedAmountPaise;
-  return (
-    <li className="rounded-[12px] border border-border p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-navy">{c.reference}</strong>
-        <span className="rounded-full bg-surface-soft px-2.5 py-0.5 text-xs font-semibold text-navy">{returnLabel(c.status)}</span>
-      </div>
-      <p className="mt-1 text-text-muted">
-        {c.requestedBy === "SHOP" ? "Opened by the shop" : reasonLabel(c.reason)} · {formatDate(c.createdAt)}
-      </p>
-      <ul className="mt-2 text-text">
-        {c.items.map((i) => (
-          <li key={i.orderItemId}>
-            {i.quantity} × {i.productName}
-            {i.packLabel ? ` (${i.packLabel})` : ""}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-text">
-        {c.refundPaidAt ? `Refunded ${money(amount)} on ${formatDate(c.refundPaidAt)}` : c.approvedAmountPaise !== null ? `Refund approved: ${money(c.approvedAmountPaise)}` : `Refund asked: ${money(c.requestedAmountPaise)}`}
-        {c.refundTiming && !c.refundPaidAt && <span className="text-text-muted"> · {c.refundTiming === "AT_PICKUP" ? "paid in cash at pickup" : "paid after the shop checks the item"}</span>}
-      </p>
-      {c.status !== "WITHDRAWN" && c.status !== "REJECTED" && (
-        <p className="text-text-muted">
-          {goodsLabel(c.goodsStage)}
-          {c.pickupDate && ` · ${formatDay(c.pickupDate)}${c.pickupSlot ? `, ${c.pickupSlot}` : ""}`}
-        </p>
-      )}
-      {c.rejectionReason && <p className="mt-1 text-text">Reason: {c.rejectionReason}</p>}
-      {error && <p role="alert" className="mt-2 text-[#8f2f21]">{error}</p>}
-      {c.canWithdraw && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            if (!window.confirm("Withdraw this return request?")) return;
-            setBusy(true);
-            setError("");
-            try {
-              await api(`/api/account/orders/${orderNumber}/returns/${c.id}/withdraw`, "POST", { requestId: crypto.randomUUID() });
-              onChange();
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "We couldn’t withdraw it.");
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="mt-3 inline-flex items-center gap-1.5 font-semibold text-blue hover:underline"
-        >
-          <Undo2 size={14} aria-hidden="true" /> {busy ? "Withdrawing…" : "Withdraw request"}
-        </button>
-      )}
-    </li>
   );
 }

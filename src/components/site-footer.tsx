@@ -72,6 +72,7 @@ export function SiteFooter({
           <Link className={footerLink} href="/about">Our story</Link>
         </FooterGroup>
         <FooterGroup title="Policies">
+          <Link className={footerLink} href="/returns-and-replacements">Returns &amp; replacements</Link>
           <Link className={footerLink} href="/privacy-policy">Privacy policy</Link>
           <Link className={footerLink} href="/terms-and-conditions">Terms &amp; conditions</Link>
           {shop?.privacyPolicyUrl && (

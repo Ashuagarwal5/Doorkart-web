@@ -229,6 +229,7 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
   const saved = ready && isSaved(product.id);
   const { pin } = useDelivery();
   const returnDays = product.policy?.returnable ? product.policy.returnDays : null;
+  const replaceDays = product.policy?.replaceDays;
   const ownDelivery = product.policy?.delivery;
   const combo = product.kind === "COMBO" ? product.comboComponents || [] : [];
   const tint = TINT_CLASS[productTint(product.category)].bg;
@@ -436,7 +437,13 @@ export function ProductDetail({ product, demo = false, categoryPath }: { product
               {product.policy && (
                 <li className="flex items-start gap-3">
                   <RotateCcw size={18} className="mt-0.5 flex-none text-blue" aria-hidden="true" />
-                  {returnDays ? `Return requests accepted within ${returnDays} ${returnDays === 1 ? "day" : "days"} of delivery.` : "This item can’t be returned."}
+                  <span>
+                    {returnDays ? `Return requests accepted within ${returnDays} ${returnDays === 1 ? "day" : "days"} of delivery.` : "Non-returnable. Damaged or wrong items can still be reported to the shop."}{" "}
+                    {replaceDays ? `${replaceDays}-day replacement if it is faulty. ` : ""}
+                    <Link className="tap relative font-semibold text-blue hover:underline" href="/returns-and-replacements">
+                      How it works
+                    </Link>
+                  </span>
                 </li>
               )}
               {product.policy?.openBox && (

@@ -60,6 +60,8 @@ export interface Product {
     returnDays: number | null;
     /** May be looked at at the door before accepting it. Missing on an older backend. */
     openBox?: boolean;
+    /** Days after delivery a faulty one can be replaced. Only sent while the shop takes such requests online. */
+    replaceDays?: number;
   };
   category: CategoryRef;
   images: ProductImage[];

@@ -2,9 +2,10 @@ import { Check, CircleX } from "lucide-react";
 import { ORDER_STEPS, formatDateTime, orderLabel, stepIndex } from "@/lib/order-status";
 import type { PublicOrder } from "@/lib/account-types";
 
-/** Progress of an order: only real status changes from the shop, with their times. No estimated delivery times. */
-export function OrderProgress({ order }: { order: Pick<PublicOrder, "orderStatus" | "statusHistory"> }) {
-  const step = stepIndex(order.orderStatus);
+/** Progress of an order (a replacement starts at Confirmed): only real status changes from the shop, with their times. No estimated delivery times. */
+export function OrderProgress({ order }: { order: Pick<PublicOrder, "orderStatus" | "statusHistory" | "replacementFor"> }) {
+  const steps = order.replacementFor ? ORDER_STEPS.slice(1) : ORDER_STEPS;
+  const step = stepIndex(order.orderStatus) - (ORDER_STEPS.length - steps.length);
   const history = order.statusHistory || [];
   const when = (status: string) => history.find((h) => h.status === status)?.createdAt;
   if (order.orderStatus === "CANCELLED" || order.orderStatus === "DELIVERY_FAILED")
@@ -19,8 +20,8 @@ export function OrderProgress({ order }: { order: Pick<PublicOrder, "orderStatus
       </p>
     );
   return (
-    <ol className="mt-4 grid grid-cols-5 gap-2 max-[640px]:grid-cols-1 max-[640px]:gap-0">
-      {ORDER_STEPS.map((s, i) => {
+    <ol className={`mt-4 grid gap-2 max-[640px]:grid-cols-1 max-[640px]:gap-0 ${order.replacementFor ? "grid-cols-4" : "grid-cols-5"}`}>
+      {steps.map((s, i) => {
         const done = i <= step;
         return (
           <li key={s} className="relative flex gap-3 max-[640px]:pb-4 min-[641px]:flex-col min-[641px]:gap-2">
@@ -28,7 +29,7 @@ export function OrderProgress({ order }: { order: Pick<PublicOrder, "orderStatus
               <span className={`grid size-7 flex-none place-items-center rounded-full text-xs font-bold ${done ? "bg-blue text-white" : "border-2 border-border bg-white text-text-muted"}`} aria-hidden="true">
                 {done ? <Check size={14} /> : i + 1}
               </span>
-              {i < ORDER_STEPS.length - 1 && <span className={`h-0.5 flex-1 rounded max-[640px]:hidden ${i < step ? "bg-blue" : "bg-border"}`} aria-hidden="true" />}
+              {i < steps.length - 1 && <span className={`h-0.5 flex-1 rounded max-[640px]:hidden ${i < step ? "bg-blue" : "bg-border"}`} aria-hidden="true" />}
             </span>
             <span className="text-sm">
               <span className={`block font-semibold ${done ? "text-navy" : "text-text-muted"}`}>{orderLabel(s)}</span>
