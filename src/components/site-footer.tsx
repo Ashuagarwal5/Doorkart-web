@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cacheLife } from "next/cache";
 import { Clock, Mail, MapPin, MessageCircle, Phone, Smartphone } from "lucide-react";
 import { Brand } from "./brand";
 import { FooterGroup } from "./footer-group";
@@ -10,6 +11,13 @@ const footerLink = "block w-fit py-1 max-[760px]:flex max-[760px]:min-h-11 max-[
 
 const contactButton =
   "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-white/30 text-sm font-semibold text-white hover:bg-white hover:text-navy";
+
+/** Cached, so the date does not hold back the prerendered pages; a new year shows within about an hour. */
+async function CopyrightYear() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
+  return new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date());
+}
 
 export function SiteFooter({
   categories,
@@ -114,7 +122,7 @@ export function SiteFooter({
             <Link className="inline-flex min-h-11 items-center hover:text-white" href="/terms-and-conditions">Terms &amp; conditions</Link>
             <Link className="inline-flex min-h-11 items-center hover:text-white" href="/contact">Contact us</Link>
           </span>
-          <span>© 2026 DoorKart. All rights reserved.</span>
+          <span>© <CopyrightYear /> DoorKart. All rights reserved.</span>
           <span>Pay in cash when your order arrives.</span>
         </div>
       </div>

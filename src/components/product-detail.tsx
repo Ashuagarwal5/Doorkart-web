@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Minus, PackageOpen, Plus, RotateCcw, ShoppingBag, Store, Truck, Wallet, X, Zap } from "lucide-react";
@@ -53,7 +54,8 @@ function Lightbox({ media, index, onIndex, onClose, name, visible }: { media: Pr
     };
   }, [index, media.length, onClose, onIndex]);
   const item = media[index];
-  return (
+  // Outside the page: the photo column is sticky, so a viewer inside it would stay under the site header.
+  return createPortal(
     <div ref={ref} role="dialog" aria-modal="true" aria-label={`${name} images`} className={`fixed inset-0 z-[95] flex flex-col bg-navy/95 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}>
       <div className="flex items-center justify-between px-5 py-4 text-white">
         <span className="text-sm">
@@ -76,7 +78,8 @@ function Lightbox({ media, index, onIndex, onClose, name, visible }: { media: Pr
           </button>
         </>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
